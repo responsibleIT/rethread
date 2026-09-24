@@ -36,6 +36,16 @@ export function FrozenConfigPanel() {
         <dd>
           {config.copy_version} · <code>{config.copy_hash}</code>
         </dd>
+        {(config.debug_console || config.debug_all_moderated) && (
+          <>
+            <dt>Debug</dt>
+            <dd className="warn">
+              {[config.debug_console && 'message text in console', config.debug_all_moderated && 'every room moderated']
+                .filter(Boolean)
+                .join(' · ')}
+            </dd>
+          </>
+        )}
         <dt>Prompt</dt>
         <dd>{config.prompt_hash ? <code>{config.prompt_hash}</code> : 'none (no model prompt)'}</dd>
       </dl>

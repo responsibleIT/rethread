@@ -44,6 +44,8 @@ from app.schemas.events import (
     BudgetUpdated,
     CardShown,
     ClockTick,
+    DebugCheckAdded,
+    DebugCheckView,
     ErrorEvent,
     MessagePosted,
     PresenceUpdated,
@@ -58,6 +60,7 @@ TYPING_TTL = timedelta(seconds=5)
 # Phones drop sockets all the time (locked screen, backgrounded tab). Only an absence this long
 # is announced as "left"; anything shorter is invisible to the room.
 AWAY_AFTER = timedelta(seconds=45)
+DEBUG_FEED_SIZE = 200
 
 _CODE_ALPHABET = "".join(c for c in string.ascii_uppercase + string.digits if c not in "O0I1L")
 
@@ -82,6 +85,8 @@ class SessionManager:
         self._by_token: dict[str, tuple[str, str]] = {}  # token -> (session id, participant id)
         self._reveals: dict[str, PooledReveal] = {}
         self._clocks: dict[str, asyncio.Task] = {}
+        # In memory only, and only with DEBUG_CONSOLE on. Gone when the session is closed.
+        self._debug_feeds: dict[str, list[DebugCheckView]] = {}
 
     # ---- Lookup --------------------------------------------------------------------------
 
@@ -99,6 +104,8 @@ class SessionManager:
             store_participants=s.store_participants,
             store_messages=s.store_messages,
             storage_mode=s.storage_mode,
+            debug_console=s.debug_console,
+            debug_all_moderated=s.debug_all_moderated,
         )
 
     def list_sessions(self) -> list[Session]:
@@ -192,7 +199,13 @@ class SessionManager:
         for pair in range(pairs):
             for condition in Condition:
                 rooms[(pair, condition)] = Room(
-                    id=new_id(), label=labels.pop(), pair=pair, condition=condition
+                    id=new_id(),
+                    label=labels.pop(),
+                    pair=pair,
+                    # DEBUG_ALL_MODERATED: the tool speaks in every room (testing only).
+                    condition=Condition.MODERATED
+                    if self.settings.debug_all_moderated
+                    else condition,
                 )
         session.rooms = {room.id: room for room in rooms.values()}
         for seat in deal(list(session.participants), pairs):
@@ -261,11 +274,11 @@ class SessionManager:
         # A card never blocks the round from ending: it closes and the message is dropped.
         for participant in session.participants.values():
             if participant.card is not None:
-                row = participant.card.row
+                row, text = participant.card.row, participant.card.text
                 row.author_action = AuthorAction.DROPPED_AT_ROUND_END
                 row.contested = participant.card.contested
                 participant.card = None
-                await self._record(row)
+                await self._record(row, session, participant, text)
             participant.busy = False
 
         # Message text exists for the length of the round and no longer.
@@ -300,6 +313,7 @@ class SessionManager:
         await self.hub.forget_session(session.id, list(session.participants))
         self._by_code.pop(session.join_code, None)
         self._reveals.pop(session.id, None)
+        self._debug_feeds.pop(session.id, None)
         del self._sessions[session.id]
 
     async def shutdown(self) -> None:
@@ -333,7 +347,7 @@ class SessionManager:
 
             if session.phase != Phase.ROUND:
                 row.author_action = AuthorAction.DROPPED_AT_ROUND_END
-                await self._record(row)
+                await self._record(row, session, participant, text)
                 return
 
             if outcome == Outcome.SHOWN:
@@ -347,7 +361,7 @@ class SessionManager:
 
             row.author_action = AuthorAction.POSTED
             row.posted = True
-            await self._record(row)
+            await self._record(row, session, participant, text)
             await self._post(session, participant, room, client_id, text)
         finally:
             if participant.card is None:
@@ -368,14 +382,14 @@ class SessionManager:
             participant.figures.send_as_is += 1
             row.author_action = AuthorAction.SEND_AS_IS
             row.posted = True
-            await self._record(row)
+            await self._record(row, session, participant, card.text)
             await self._post(session, participant, room, card.client_id, card.text)
             participant.busy = False
         elif action == "dont_send":
             participant.card = None
             participant.figures.dont_send += 1
             row.author_action = AuthorAction.DONT_SEND
-            await self._record(row)
+            await self._record(row, session, participant, card.text)
             participant.busy = False
         elif action == "revise":
             revised = (text or "").strip()
@@ -383,7 +397,7 @@ class SessionManager:
             participant.card = None
             participant.figures.revised += 1
             row.author_action = AuthorAction.REVISE
-            await self._record(row)
+            await self._record(row, session, participant, card.text)
             await self._send_revision(session, participant, room, card.client_id, revised)
         else:
             raise SessionError("bad_action", f"Unknown action {action!r}")
@@ -488,11 +502,11 @@ class SessionManager:
             row = self._row(session, room, 2, result, outcome)
             if session.phase != Phase.ROUND:
                 row.author_action = AuthorAction.DROPPED_AT_ROUND_END
-                await self._record(row)
+                await self._record(row, session, participant, text)
                 return
             row.author_action = AuthorAction.POSTED
             row.posted = True
-            await self._record(row)
+            await self._record(row, session, participant, text)
             await self._post(session, participant, room, client_id, text)
         finally:
             participant.busy = False
@@ -550,12 +564,48 @@ class SessionManager:
             store_messages=self.settings.store_messages,
         )
 
-    async def _record(self, row: DecisionRow) -> None:
+    async def _record(
+        self, row: DecisionRow, session: Session, participant: Participant, text: str
+    ) -> None:
+        """Write the decision row. The text is used only by the debug feed, never stored."""
         # A failing database must never stop a message in front of the room.
         try:
             await self.recorder.record_decision(row)
         except Exception:
             log.exception("failed to record decision row")
+        if self.settings.debug_console:
+            await self._debug_check(session, participant, text, row)
+
+    # ---- Debug feed (DEBUG_CONSOLE only; temporary, for testing) --------------------------
+
+    async def _debug_check(
+        self, session: Session, participant: Participant, text: str, row: DecisionRow
+    ) -> None:
+        room = session.room_of(participant)
+        check = DebugCheckView(
+            at=now(),
+            room_label=room.label if room else "",
+            pseudonym=participant.pseudonym,
+            text=text,
+            check_number=row.check_number,
+            outcome=row.outcome.value,
+            route=row.route,
+            move=row.move,
+            line_id=row.line_id,
+            confidence=row.confidence,
+            threshold=row.threshold,
+            latency_ms=row.latency_ms,
+            fail_reason=row.fail_reason,
+            author_action=row.author_action.value if row.author_action else None,
+            contested=row.contested,
+        )
+        feed = self._debug_feeds.setdefault(session.id, [])
+        feed.insert(0, check)
+        del feed[DEBUG_FEED_SIZE:]
+        await self.hub.to_facilitators(session.id, DebugCheckAdded(check=check))
+
+    def debug_feed(self, session_id: str) -> list[DebugCheckView] | None:
+        return self._debug_feeds.get(session_id, []) if self.settings.debug_console else None
 
     # ---- Validation ----------------------------------------------------------------------
 
@@ -586,12 +636,14 @@ class SessionManager:
 
     async def _push_room_state(self, session: Session, participant: Participant) -> None:
         await self.hub.to_participant(
-            participant.id, views.room_state(session, participant, self.settings.threshold)
+            participant.id, views.room_state(session, participant, self.settings)
         )
 
     async def _push_overview(self, session: Session) -> None:
         reveal = self._reveals.get(session.id)
-        await self.hub.to_facilitators(session.id, views.console_state(session, reveal))
+        await self.hub.to_facilitators(
+            session.id, views.console_state(session, reveal, self.debug_feed(session.id))
+        )
         await self.hub.to_screens(session.id, views.screen_state(session, reveal))
 
     async def _run_clock(self, session: Session) -> None:

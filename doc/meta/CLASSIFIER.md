@@ -89,6 +89,31 @@ negative. On 22 test messages with Sonnet 4.6: person side 9/9 (v1: 7/9), argume
 appeal to tradition scored 0.78, close to the threshold; watch them in the pilot. Sessions run
 under v1 keep the v1 hash in their records, which is how the two stay distinguishable.
 
+**v3 (2026-09-24).** Run with the threshold lowered to 0.70, because v3's confidence scale puts
+real but arguable moves between 0.65 and 0.85 and too many fell under 0.75. v3 moves appeal to tradition to the argument side (it attacks nobody; the
+defect is that longevity does no work as a premise), adds appeal to popularity on the same
+side, describes each argument-side move, adds a confidence scale, asks for a confidence even
+when nothing is found, and has ten worked examples. This departs from OVERVIEW.md, which lists
+appeal to tradition on the person side. Notes that came with v3:
+
+**Four of the ten examples are negatives**, covering blunt disagreement with a correct
+rebuttal, frustration plus a flat assertion, sarcasm that still concedes a point, and broken
+English carrying a good argument. Those are the shapes the model over-fires on, and the
+precision instruction needs something to push against. Keep the balance if you add examples.
+
+**Ten examples is a lot of tokens on every call** inside a 2.5 second budget, and the
+measured evidence says few-shot barely helped at the binary level. Time the prompt with and
+without them during the proxy probe before assuming the full set is affordable.
+
+**Tradition and popularity both land on `arg_doing_the_work`**, which is vague for two moves
+that share an obvious shape. If they fire often in the pilot, a fifth line is warranted,
+something like "Does that on its own make it right?" Do not add it before the pilot says so.
+
+**Appeal to popularity has no measurement behind it.** It was not among the eight types in
+the thesis. It is here because it is common in these topics and was otherwise invisible, not
+because anything says the model can detect it. Appeal to tradition has n = 6 behind it, which
+is noise. Watch both in the pilot.
+
 ### Worked examples for the prompt
 
 The prompt includes five examples, deliberately weighted towards negatives, because the
@@ -108,12 +133,17 @@ The model chooses an id. The application looks up the text. The model never writ
 | `person_about_person` | person | **Everyone in your group will read this.**<br>This reads as being about the person, not the point. |
 | `arg_only_options` | argument | Are those the only options here? |
 | `arg_one_case` | argument | Does that follow from one case? |
-| `arg_every_step` | argument | Is every step here as likely as the first? |
+| `arg_every_step` | argument | Is each step in this chain certain to happen? |
 | `arg_doing_the_work` | argument | Is that step doing the work you think it is? |
 
 The set lives in configuration, is versioned, and is hashed into the session's configuration
 snapshot alongside the prompt hash, so a change between the pilot and a session is visible in
 the record.
+
+**Copy v3 (2026-09-24).** `arg_every_step` was "Is every step here as likely as the first?",
+which asked the reader to weigh a chain of probabilities mid-sentence, hard in a second
+language. It now reads "Is each step in this chain certain to happen?". The model's choice is
+unaffected, since it picks the id, not the words. Sessions before this carry the v2 copy hash.
 
 **The person route has one line and always will.** A type-specific line there would be an
 accusation with a name attached in all but the name, at precision around 0.4, and the

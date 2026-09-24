@@ -9,7 +9,9 @@ from dataclasses import asdict, dataclass
 
 from app.classifier.base import Route
 
-COPY_VERSION = "2026-09-v2"  # v2: ids and set from doc/meta/CLASSIFIER.md section 4.
+# v2: ids and set from doc/meta/CLASSIFIER.md section 4.
+# v3: plainer wording for arg_every_step.
+COPY_VERSION = "2026-09-v3"
 
 
 @dataclass(frozen=True)
@@ -32,7 +34,9 @@ LINES: dict[str, Line] = {
         ),
         Line("arg_only_options", Route.ARGUMENT, None, "Are those the only options here?"),
         Line("arg_one_case", Route.ARGUMENT, None, "Does that follow from one case?"),
-        Line("arg_every_step", Route.ARGUMENT, None, "Is every step here as likely as the first?"),
+        Line(
+            "arg_every_step", Route.ARGUMENT, None, "Is each step in this chain certain to happen?"
+        ),
         Line(
             "arg_doing_the_work",
             Route.ARGUMENT,

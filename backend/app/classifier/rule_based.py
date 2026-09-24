@@ -41,15 +41,15 @@ RULES: list[Rule] = [
     _rule(r"\bhypocrit(?:e|ical)\b", "tu_quoque", P, 0.82, PERSON),
     _rule(r"\bpeople like (?:you|them)\b", "guilt_by_association", P, 0.83, PERSON),
     _rule(r"\bof course (?:you|they) (?:would|think)\b", "poisoning_the_well", P, 0.78, PERSON),
+    _rule(r"\blol\b|\bseriously\?", "contempt", P, 0.60, PERSON),
+    # Aimed at the argument.
     _rule(
         r"\b(?:always been done|it'?s tradition|the way it'?s always)\b",
         "appeal_to_tradition",
-        P,
+        A,  # Argument side since prompt v3.
         0.77,
-        PERSON,
+        "arg_doing_the_work",
     ),
-    _rule(r"\blol\b|\bseriously\?", "contempt", P, 0.60, PERSON),
-    # Aimed at the argument.
     _rule(
         r"\beither\b.{1,80}\bor\b|\bor you\b.{1,80}\bor you\b|\bonly two (?:options|choices)\b",
         "false_dilemma",

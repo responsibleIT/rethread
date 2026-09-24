@@ -11,6 +11,20 @@ from app.main import create_app
 STAFF = "test-staff-token"
 
 
+@pytest.fixture(autouse=True)
+def isolated_environment(monkeypatch, request):
+    """Tests never depend on who runs them: no app setting leaks in from the shell or .env.
+
+    The live proxy test is the exception; it needs the real key and model.
+    """
+    if request.node.get_closest_marker("live"):
+        return
+    for name, field in Settings.model_fields.items():
+        monkeypatch.delenv(name.upper(), raising=False)
+        for alias in getattr(field.validation_alias, "choices", []):
+            monkeypatch.delenv(alias, raising=False)
+
+
 @pytest.fixture
 def settings(tmp_path) -> Settings:
     url = f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
@@ -22,7 +36,9 @@ def settings(tmp_path) -> Settings:
         await engine.dispose()
 
     asyncio.run(create_schema())
-    return Settings(database_url=url, staff_token=STAFF, classifier_backend="rule_based")
+    return Settings(
+        _env_file=None, database_url=url, staff_token=STAFF, classifier_backend="rule_based"
+    )
 
 
 @pytest.fixture

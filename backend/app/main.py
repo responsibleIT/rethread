@@ -46,6 +46,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.store_messages,
             classifier.name,
         )
+        if settings.debug_console or settings.debug_all_moderated:
+            log.warning(
+                "DEBUG MODE: DEBUG_CONSOLE=%s DEBUG_ALL_MODERATED=%s. Not for real sessions.",
+                settings.debug_console,
+                settings.debug_all_moderated,
+            )
         if not settings.staff_token:
             log.warning("STAFF_TOKEN is unset: the facilitator console is closed")
         yield
@@ -85,6 +91,7 @@ def _openapi(app: FastAPI) -> dict:
         events.AssistOff,
         events.ErrorEvent,
         events.ConsoleState,
+        events.DebugCheckAdded,
         events.ScreenState,
         events.Join,
         events.SendMessage,

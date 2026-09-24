@@ -17,7 +17,7 @@ def test_every_example_uses_a_line_from_the_set():
 def test_straw_man_is_never_offered():
     # Mentioned once, to forbid it; never as a type the model may return.
     assert '"straw man"' not in SYSTEM_PROMPT
-    assert "Never return it." in SYSTEM_PROMPT
+    assert "Never return it." in " ".join(SYSTEM_PROMPT.split())  # Ignore line wrapping.
 
 
 def test_hash_names_its_version():

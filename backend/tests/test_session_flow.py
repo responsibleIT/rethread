@@ -86,6 +86,7 @@ def _run_full_round(stack, client, staff_headers, settings):
         assert state["phase"] == "round"
         # Two rooms of two: each phone knows its own room's members, for @mentions.
         assert len(state["members"]) == 2 and state["pseudonym"] in state["members"]
+        assert state["latency_budget_s"] == settings.latency_budget_s
 
     groups = split_by_condition(client, session["id"], tokens)
     moderated, unmoderated = groups[Condition.MODERATED][0], groups[Condition.UNMODERATED][0]

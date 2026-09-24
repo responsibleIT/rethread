@@ -4,10 +4,12 @@ import { randomId } from '../../shared/id'
 import { useSocket } from '../../shared/socket/useSocket'
 
 /**
- * Slightly longer than the server's 2.5 s budget. If it fires first, the message is treated
- * as posted: the server fails open, so the client must never be stricter than the server.
+ * The phone waits this much longer than the server's check budget. If its timer fires first,
+ * the message is treated as posted: the server fails open, so the client must never be
+ * stricter than the server. The margin covers the answer's trip back over the network.
  */
-const CLIENT_SEND_TIMEOUT_MS = 3000
+const CLIENT_SEND_MARGIN_S = 0.5
+const DEFAULT_BUDGET_S = 2.5
 
 /** Refresh "is writing…" this often while keys are pressed; the server forgets it after 5 s. */
 const TYPING_REFRESH_MS = 2500
@@ -133,11 +135,12 @@ export function useRoom(token: string) {
   // The client-side send timer. Restarts for every new pending text, including a revision.
   const pendingId = view.card ? null : view.pending?.client_id
   const pendingText = view.pending?.text
+  const sendTimeoutMs = ((view.snapshot?.latency_budget_s ?? DEFAULT_BUDGET_S) + CLIENT_SEND_MARGIN_S) * 1000
   useEffect(() => {
     if (!pendingId) return
-    const timer = setTimeout(() => dispatch({ type: 'local/assume_posted', client_id: pendingId }), CLIENT_SEND_TIMEOUT_MS)
+    const timer = setTimeout(() => dispatch({ type: 'local/assume_posted', client_id: pendingId }), sendTimeoutMs)
     return () => clearTimeout(timer)
-  }, [pendingId, pendingText])
+  }, [pendingId, pendingText, sendTimeoutMs])
 
   // "is writing…": throttled, and only ever from the composer (never from revising in a card).
   const typingActive = useRef(false)

@@ -6,6 +6,7 @@ import { formatClock, joinUrl } from '../../shared/format'
 import { useSocket } from '../../shared/socket/useSocket'
 import { ConnectionBanner } from '../../shared/ui/ConnectionBanner'
 import { PooledRevealTable } from '../../shared/ui/PooledRevealTable'
+import { DebugChecks } from './DebugChecks'
 import { FrozenConfigPanel } from './FrozenConfigPanel'
 import { StartForm } from './StartForm'
 import { useStaff } from './staffApi'
@@ -21,6 +22,8 @@ export function SessionPage() {
   const onEvent = useCallback((event: ConsoleEvent) => {
     if (event.type === 'console_state') setState(event)
     else if (event.type === 'clock_tick') setState((s) => s && { ...s, remaining_seconds: event.remaining_seconds })
+    else if (event.type === 'debug_check')
+      setState((s) => s && { ...s, debug_checks: [event.check, ...(s.debug_checks ?? [])].slice(0, 200) })
   }, [])
   const { status } = useSocket<ConsoleEvent>({ path: `/ws/facilitator/${id}`, token: api.token, onEvent })
 
@@ -99,6 +102,8 @@ export function SessionPage() {
           </section>
         </div>
       )}
+
+      {state.debug_checks && state.phase !== 'lobby' && <DebugChecks checks={state.debug_checks} />}
 
       {showQr && state.phase === 'round' && <JoinQrOverlay code={state.join_code} onClose={() => setShowQr(false)} />}
 

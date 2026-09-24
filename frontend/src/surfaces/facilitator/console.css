@@ -259,3 +259,35 @@ table.list td.num {
   color: var(--text-muted);
   line-height: 1;
 }
+
+/* ---- Debug (DEBUG_CONSOLE / DEBUG_ALL_MODERATED only) ----------------------------------- */
+
+.debug-banner {
+  background: var(--danger);
+  color: #fff;
+  padding: 8px 24px;
+  font-size: 0.9rem;
+}
+
+.debug-checks {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.debug-checks td {
+  vertical-align: top;
+  font-size: 0.9rem;
+}
+
+.debug-checks .debug-text {
+  max-width: 360px;
+  overflow-wrap: anywhere;
+}
+
+.debug-checks tr.outcome-shown td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.debug-checks tr.outcome-failed_open td:first-child {
+  box-shadow: inset 3px 0 0 var(--danger);
+}

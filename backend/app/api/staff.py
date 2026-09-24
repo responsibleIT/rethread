@@ -59,7 +59,10 @@ async def delete_topic(topic_id: int, topics: Topics) -> None:
 
 @router.get("/sessions")
 def list_sessions(manager: Manager) -> list[ConsoleState]:
-    return [views.console_state(s, manager.reveal(s.id)) for s in manager.list_sessions()]
+    return [
+        views.console_state(s, manager.reveal(s.id), manager.debug_feed(s.id))
+        for s in manager.list_sessions()
+    ]
 
 
 @router.post("/sessions", status_code=status.HTTP_201_CREATED)
@@ -74,7 +77,7 @@ def get_session(session_id: str, manager: Manager) -> ConsoleState:
         session = manager.get(session_id)
     except SessionError as e:
         raise http_error(e) from None
-    return views.console_state(session, manager.reveal(session.id))
+    return views.console_state(session, manager.reveal(session.id), manager.debug_feed(session.id))
 
 
 @router.post("/sessions/{session_id}/start")
@@ -100,7 +103,7 @@ async def start_session(
         )
     except SessionError as e:
         raise http_error(e) from None
-    return views.console_state(session, manager.reveal(session.id))
+    return views.console_state(session, manager.reveal(session.id), manager.debug_feed(session.id))
 
 
 @router.post("/sessions/{session_id}/assist", status_code=status.HTTP_204_NO_CONTENT)

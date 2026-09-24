@@ -282,6 +282,51 @@ export interface components {
             /** Rooms */
             rooms: components["schemas"]["RoomCount"][];
             reveal: components["schemas"]["PooledRevealView"] | null;
+            /**
+             * Debug Checks
+             * @description Only with DEBUG_CONSOLE on; newest first.
+             * @default null
+             */
+            debug_checks: components["schemas"]["DebugCheckView"][] | null;
+        };
+        /**
+         * DebugCheckView
+         * @description One check with its message, for the DEBUG_CONSOLE feed only. Never stored.
+         */
+        DebugCheckView: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Room Label */
+            room_label: string;
+            /** Pseudonym */
+            pseudonym: string;
+            /** Text */
+            text: string;
+            /** Check Number */
+            check_number: number;
+            /** Outcome */
+            outcome: string;
+            /** Route */
+            route: string | null;
+            /** Move */
+            move: string | null;
+            /** Line Id */
+            line_id: string | null;
+            /** Confidence */
+            confidence: number | null;
+            /** Threshold */
+            threshold: number;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Fail Reason */
+            fail_reason: string | null;
+            /** Author Action */
+            author_action: string | null;
+            /** Contested */
+            contested: boolean;
         };
         /**
          * FrozenConfig
@@ -313,6 +358,10 @@ export interface components {
             store_messages: boolean;
             /** Storage Mode */
             storage_mode: string;
+            /** Debug Console */
+            debug_console: boolean;
+            /** Debug All Moderated */
+            debug_all_moderated: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -646,6 +695,16 @@ export interface components {
              */
             type: "contest";
         };
+        /** DebugCheckAdded */
+        DebugCheckAdded: {
+            /**
+             * Type
+             * @default debug_check
+             * @constant
+             */
+            type: "debug_check";
+            check: components["schemas"]["DebugCheckView"];
+        };
         /** ErrorEvent */
         ErrorEvent: {
             /**
@@ -791,6 +850,11 @@ export interface components {
             char_cap: number;
             /** Budget Left */
             budget_left: number;
+            /**
+             * Latency Budget S
+             * @description The server's check budget. The phone waits a little longer, never less.
+             */
+            latency_budget_s: number;
             /** Messages */
             messages: components["schemas"]["MessageView"][];
             card: components["schemas"]["CardView"] | null;

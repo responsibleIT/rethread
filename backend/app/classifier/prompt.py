@@ -10,7 +10,7 @@ from pathlib import Path
 
 # v2: describes each person-side move and separates ridicule from harmless sarcasm, after v1
 # missed sarcastic ridicule and softer appeals to tradition (doc/meta/CLASSIFIER.md section 3).
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.txt").read_text(
     encoding="utf-8"

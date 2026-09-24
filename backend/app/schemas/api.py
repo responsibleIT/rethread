@@ -22,6 +22,8 @@ class FrozenConfig(BaseModel):
     store_participants: bool
     store_messages: bool
     storage_mode: str
+    debug_console: bool
+    debug_all_moderated: bool
 
 
 class TopicIn(BaseModel):

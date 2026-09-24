@@ -23,6 +23,12 @@ services:
       DATABASE_URL: postgresql+asyncpg://rethread:rethread@db:5432/rethread
       STAFF_TOKEN: ${STAFF_TOKEN:-dev-staff-token}
       CLASSIFIER_BACKEND: ${CLASSIFIER_BACKEND:-rule_based}
+      # Frozen before the day; shown in the console, never editable there.
+      THRESHOLD:
+      LATENCY_BUDGET_S:
+      # Testing only: message text in the console, every room moderated. Off unless set.
+      DEBUG_CONSOLE:
+      DEBUG_ALL_MODERATED:
       # The model backend. Passed through from .env by name only: unset means the app's default.
       # Never write the key here; this file is committed.
       RETHREAD_PROXY_KEY:

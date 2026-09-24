@@ -42,6 +42,12 @@ class Settings(BaseSettings):
     store_participants: bool = False
     store_messages: bool = False
 
+    # Testing switches. Both break rules on purpose and must stay off in real sessions:
+    # DEBUG_CONSOLE shows message text and classifier results in the facilitator console;
+    # DEBUG_ALL_MODERATED makes every room moderated, so there is no comparison group.
+    debug_console: bool = False
+    debug_all_moderated: bool = False
+
     # Stand-in for Keycloak until staff auth is wired up. Unset means staff routes are closed.
     staff_token: str | None = None
 

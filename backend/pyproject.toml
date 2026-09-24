@@ -26,6 +26,7 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["live: calls the real model proxy; keeps the real environment"]
 
 [tool.ruff]
 line-length = 100

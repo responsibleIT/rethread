@@ -77,6 +77,26 @@ class PooledRevealView(BaseModel):
     unmoderated: ConditionTotalsView
 
 
+class DebugCheckView(BaseModel):
+    """One check with its message, for the DEBUG_CONSOLE feed only. Never stored."""
+
+    at: datetime
+    room_label: str
+    pseudonym: str
+    text: str
+    check_number: int
+    outcome: str
+    route: str | None
+    move: str | None
+    line_id: str | None
+    confidence: float | None
+    threshold: float
+    latency_ms: int
+    fail_reason: str | None
+    author_action: str | None
+    contested: bool
+
+
 class RoomCount(BaseModel):
     """What the facilitator sees per room: its size and message count, nothing else."""
 
@@ -101,6 +121,9 @@ class RoomState(BaseModel):
     remaining_seconds: int
     char_cap: int
     budget_left: int
+    latency_budget_s: float = Field(
+        description="The server's check budget. The phone waits a little longer, never less."
+    )
     messages: list[MessageView]
     card: CardView | None
     reveal: PersonalReveal | None
@@ -149,6 +172,11 @@ class RoundEnded(BaseModel):
     reveal: PersonalReveal
 
 
+class DebugCheckAdded(BaseModel):
+    type: Literal["debug_check"] = "debug_check"
+    check: DebugCheckView
+
+
 class AssistOff(BaseModel):
     type: Literal["assist_off"] = "assist_off"
 
@@ -175,6 +203,9 @@ class ConsoleState(BaseModel):
     assist_on: bool
     rooms: list[RoomCount]
     reveal: PooledRevealView | None
+    debug_checks: list[DebugCheckView] | None = Field(
+        default=None, description="Only with DEBUG_CONSOLE on; newest first."
+    )
 
 
 class ScreenState(BaseModel):
@@ -200,6 +231,7 @@ ServerEvent = Annotated[
     | PresenceUpdated
     | RoundEnded
     | AssistOff
+    | DebugCheckAdded
     | ErrorEvent
     | ConsoleState
     | ScreenState,

@@ -22,6 +22,7 @@ export type PersonalReveal = S['PersonalReveal']
 export type PooledReveal = S['PooledRevealView']
 export type ConditionTotals = S['ConditionTotalsView']
 export type RoomCount = S['RoomCount']
+export type DebugCheck = S['DebugCheckView']
 
 export type RoomState = S['RoomState']
 export type ConsoleState = S['ConsoleState']
@@ -41,7 +42,7 @@ export type ParticipantEvent =
   | S['ErrorEvent']
 
 /** Everything the server may send on a facilitator socket. */
-export type ConsoleEvent = ConsoleState | S['ClockTick'] | S['AssistOff']
+export type ConsoleEvent = ConsoleState | S['ClockTick'] | S['AssistOff'] | S['DebugCheckAdded']
 
 /** Everything the server may send on a room screen socket. */
 export type ScreenEvent = ScreenState | S['ClockTick'] | S['AssistOff']

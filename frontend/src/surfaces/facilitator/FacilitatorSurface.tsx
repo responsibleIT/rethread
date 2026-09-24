@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { load, save } from '../../shared/storage'
 import { AboutButton } from './AboutButton'
+import { DebugBanner } from './DebugBanner'
 import { HistoryDetailPage } from './HistoryDetailPage'
 import { HistoryPage } from './HistoryPage'
 import { SessionPage } from './SessionPage'
@@ -28,6 +29,7 @@ export default function FacilitatorSurface() {
   return (
     <StaffContext.Provider value={api}>
       <div className="console">
+        <DebugBanner />
         <header className="console-header">
           <strong>Rethread console</strong>
           <nav>

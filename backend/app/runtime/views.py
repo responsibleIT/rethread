@@ -5,6 +5,7 @@ Each function here is where a privacy rule is enforced by what it leaves out.
 
 from dataclasses import asdict
 
+from app.config import Settings
 from app.db.recorder import PooledReveal
 from app.domain.allocation import MIN_HEADCOUNT, max_pairs, propose_pairs
 from app.domain.models import (
@@ -21,6 +22,7 @@ from app.schemas.events import (
     CardView,
     ConditionTotalsView,
     ConsoleState,
+    DebugCheckView,
     MessageView,
     NoticeView,
     PersonalReveal,
@@ -90,9 +92,9 @@ def pooled_view(reveal: PooledReveal | None) -> PooledRevealView | None:
     )
 
 
-def room_state(session: Session, participant: Participant, threshold: float) -> RoomState:
+def room_state(session: Session, participant: Participant, settings: Settings) -> RoomState:
     room = session.room_of(participant)
-    settings = session.settings
+    round_settings = session.settings
     card = participant.card
     return RoomState(
         phase=session.phase.value,
@@ -100,20 +102,25 @@ def room_state(session: Session, participant: Participant, threshold: float) -> 
         members=room.members(session.participants) if room else [],
         away=room.away(session.participants) if room else [],
         headcount=len(session.participants),
-        topic=topic_view(settings.topic if settings else None),
+        topic=topic_view(round_settings.topic if round_settings else None),
         remaining_seconds=session.remaining_seconds(),
-        char_cap=settings.char_cap if settings else 0,
+        char_cap=round_settings.char_cap if round_settings else 0,
         budget_left=session.budget_left(participant),
+        latency_budget_s=settings.latency_budget_s,
         messages=[message_view(m) for m in room.messages] if room else [],
         # A reload never escapes a card: the open card comes back in the snapshot.
-        card=card_view(card, threshold) if card else None,
+        card=card_view(card, settings.threshold) if card else None,
         reveal=personal_reveal(session, participant) if session.phase == Phase.ENDED else None,
         typing=room.typing_pseudonyms(session.participants) if room else [],
         notices=[notice_view(n) for n in room.notices] if room else [],
     )
 
 
-def console_state(session: Session, reveal: PooledReveal | None) -> ConsoleState:
+def console_state(
+    session: Session,
+    reveal: PooledReveal | None,
+    debug_checks: list[DebugCheckView] | None = None,
+) -> ConsoleState:
     # Rooms are listed by label only: size and message count, never condition or flags.
     rooms = sorted(session.rooms.values(), key=lambda r: r.label)
     return ConsoleState(
@@ -132,6 +139,7 @@ def console_state(session: Session, reveal: PooledReveal | None) -> ConsoleState
             for r in rooms
         ],
         reveal=pooled_view(reveal),
+        debug_checks=debug_checks,
     )
 
 

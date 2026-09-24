@@ -54,7 +54,7 @@ async def participant_socket(ws: WebSocket) -> None:
     try:
         await manager.connected(session, participant)
         await ws.send_text(
-            views.room_state(session, participant, manager.settings.threshold).model_dump_json()
+            views.room_state(session, participant, manager.settings).model_dump_json()
         )
         while True:
             raw = await ws.receive_text()
@@ -99,7 +99,9 @@ async def facilitator_socket(ws: WebSocket, session_id: str) -> None:
     manager.hub.attach_facilitator(session.id, ws)
     try:
         await ws.send_text(
-            views.console_state(session, manager.reveal(session.id)).model_dump_json()
+            views.console_state(
+                session, manager.reveal(session.id), manager.debug_feed(session.id)
+            ).model_dump_json()
         )
         while True:
             await ws.receive_text()  # Ignored; keeps the socket open.
