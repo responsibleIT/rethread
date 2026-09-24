@@ -20,7 +20,9 @@ class Fixed:
         return self.verdict
 
 
-def flag(span="idiot", line_id="person.default", route=Route.PERSON, confidence=0.9) -> Verdict:
+def flag(
+    span="idiot", line_id="person_about_person", route=Route.PERSON, confidence=0.9
+) -> Verdict:
     return Verdict(True, route, "ad_hominem", span, confidence, line_id)
 
 
@@ -43,7 +45,7 @@ async def test_every_failure_fails_open(classifier, reason):
 async def test_valid_flag_passes_with_its_line():
     result = await run_check(Fixed(flag()), "what an idiot", budget_s=1)
     assert result.fail_reason is None
-    assert result.line is not None and result.line.id == "person.default"
+    assert result.line is not None and result.line.id == "person_about_person"
 
 
 def _result(confidence=0.9) -> CheckResult:

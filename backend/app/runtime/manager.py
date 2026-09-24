@@ -90,6 +90,7 @@ class SessionManager:
         return FrozenConfig(
             classifier_backend=self.classifier.name,
             model=self.classifier.model,
+            temperature=getattr(self.classifier, "temperature", None),
             threshold=s.threshold,
             latency_budget_s=s.latency_budget_s,
             prompt_hash=self.classifier.prompt_hash,

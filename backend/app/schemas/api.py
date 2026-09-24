@@ -13,6 +13,7 @@ class FrozenConfig(BaseModel):
 
     classifier_backend: str
     model: str
+    temperature: float | None = Field(description="Model backend only; null for the others.")
     threshold: float
     latency_budget_s: float
     prompt_hash: str | None

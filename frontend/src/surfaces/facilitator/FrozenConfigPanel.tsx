@@ -26,6 +26,7 @@ export function FrozenConfigPanel() {
         <dt>Classifier</dt>
         <dd>
           {config.classifier_backend} · {config.model}
+          {config.temperature != null && ` · temperature ${config.temperature}`}
         </dd>
         <dt>Threshold</dt>
         <dd>{config.threshold}</dd>

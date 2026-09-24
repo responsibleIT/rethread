@@ -203,3 +203,29 @@ def test_a_late_joiner_appears_in_the_room_members(client, staff_headers):
             assert presence["notice"]["kind"] == "joined"
             assert presence["notice"]["pseudonym"] == late["pseudonym"]
             assert late["pseudonym"] in presence["members"] and len(presence["members"]) == 3
+
+
+def test_a_sub_threshold_flag_shows_no_card(client, staff_headers):
+    """ "because of this" scores 0.55 in the rule set, under the 0.75 threshold."""
+    topic, session, tokens = setup_session(client, staff_headers, people=4)
+    with ExitStack() as stack:
+        sockets = {t: connect(stack, client, t)[0] for t in tokens}
+        client.post(
+            f"/api/staff/sessions/{session['id']}/start",
+            json={"topic_id": topic["id"]},
+            headers=staff_headers,
+        )
+        for ws in sockets.values():
+            receive(ws, "room_state")
+        author = split_by_condition(client, session["id"], tokens)[Condition.MODERATED][0]
+        ws = sockets[author]
+        ws.send_text(
+            json.dumps(
+                {"type": "send_message", "client_id": "s", "text": "Prices rose because of this."}
+            )
+        )
+        # The next thing the author gets about this message is the post, never a card.
+        frame = json.loads(ws.receive_text())
+        while frame["type"] in ("clock_tick", "typing_updated"):
+            frame = json.loads(ws.receive_text())
+        assert frame["type"] == "message_posted"

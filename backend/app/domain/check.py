@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from app.classifier.base import Classifier, Verdict
 from app.classifier.copy_set import LINES, Line
+from app.classifier.parse import UnusableOutput
 from app.domain.decision import Outcome
 
 log = logging.getLogger(__name__)
@@ -54,6 +55,8 @@ async def run_check(classifier: Classifier, text: str, budget_s: float) -> Check
         verdict = await asyncio.wait_for(classifier.check(text), timeout=budget_s)
     except TimeoutError:
         return CheckResult(Verdict.clean(), None, elapsed(), "timeout")
+    except UnusableOutput as exc:
+        return CheckResult(Verdict.clean(), None, elapsed(), exc.reason)
     except Exception as exc:  # noqa: BLE001 - any classifier failure fails open.
         # Never log the message text: only the exception type.
         log.warning("classifier error: %s", type(exc).__name__)

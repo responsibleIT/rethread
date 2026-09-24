@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 
 from app.classifier.base import Route
 
-COPY_VERSION = "2026-09-v1"
+COPY_VERSION = "2026-09-v2"  # v2: ids and set from doc/meta/CLASSIFIER.md section 4.
 
 
 @dataclass(frozen=True)
@@ -20,28 +20,24 @@ class Line:
     body: str
 
 
+# The person route has one line and always will (CLASSIFIER.md section 4).
 LINES: dict[str, Line] = {
     line.id: line
     for line in [
         Line(
-            id="person.default",
+            id="person_about_person",
             route=Route.PERSON,
             headline="Everyone in your group will read this.",
             body="This reads as being about the person, not the point.",
         ),
-        Line("argument.options", Route.ARGUMENT, None, "Are those the only options here?"),
-        Line("argument.one_case", Route.ARGUMENT, None, "Does that follow from one case?"),
+        Line("arg_only_options", Route.ARGUMENT, None, "Are those the only options here?"),
+        Line("arg_one_case", Route.ARGUMENT, None, "Does that follow from one case?"),
+        Line("arg_every_step", Route.ARGUMENT, None, "Is every step here as likely as the first?"),
         Line(
-            "argument.chain",
+            "arg_doing_the_work",
             Route.ARGUMENT,
             None,
-            "Is every step here as likely as the first?",
-        ),
-        Line(
-            "argument.cause",
-            Route.ARGUMENT,
-            None,
-            "Does the one thing really cause the other?",
+            "Is that step doing the work you think it is?",
         ),
     ]
 }

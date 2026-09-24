@@ -23,6 +23,13 @@ services:
       DATABASE_URL: postgresql+asyncpg://rethread:rethread@db:5432/rethread
       STAFF_TOKEN: ${STAFF_TOKEN:-dev-staff-token}
       CLASSIFIER_BACKEND: ${CLASSIFIER_BACKEND:-rule_based}
+      # The model backend. Passed through from .env by name only: unset means the app's default.
+      # Never write the key here; this file is committed.
+      RETHREAD_PROXY_KEY:
+      LLM_MODEL:
+      LLM_API_BASE:
+      LLM_TEMPERATURE:
+      LLM_JSON_MODE:
       # Both on in development, where real message text is how a prompt gets tuned.
       STORE_PARTICIPANTS: ${STORE_PARTICIPANTS:-true}
       STORE_MESSAGES: ${STORE_MESSAGES:-true}

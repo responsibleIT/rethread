@@ -25,7 +25,7 @@ def _rule(pattern: str, move: str, route: Route, confidence: float, line_id: str
 
 
 P, A = Route.PERSON, Route.ARGUMENT
-PERSON = "person.default"
+PERSON = "person_about_person"
 
 RULES: list[Rule] = [
     # Aimed at the person.
@@ -55,33 +55,37 @@ RULES: list[Rule] = [
         "false_dilemma",
         A,
         0.86,
-        "argument.options",
+        "arg_only_options",
     ),
     _rule(
         r"\b(?:everyone|nobody|all of them) (?:knows|agrees|does)\b|\bi know someone who\b",
         "hasty_generalisation",
         A,
         0.79,
-        "argument.one_case",
+        "arg_one_case",
     ),
     _rule(
         r"\b(?:next thing|before you know it|where does it end|slippery slope)\b",
         "slippery_slope",
         A,
         0.84,
-        "argument.chain",
+        "arg_every_step",
     ),
     _rule(
         r"\bwill (?:destroy|ruin|end) (?:us|everything|society)\b",
         "appeal_to_fear",
         A,
         0.81,
-        "argument.chain",
+        "arg_every_step",
     ),
     _rule(
-        r"\bever since\b.{1,80}\b(?:so|which is why)\b", "false_cause", A, 0.76, "argument.cause"
+        r"\bever since\b.{1,80}\b(?:so|which is why)\b",
+        "false_cause",
+        A,
+        0.76,
+        "arg_doing_the_work",
     ),
-    _rule(r"\bbecause of (?:that|this)\b", "false_cause", A, 0.55, "argument.cause"),
+    _rule(r"\bbecause of (?:that|this)\b", "false_cause", A, 0.55, "arg_doing_the_work"),
 ]
 
 

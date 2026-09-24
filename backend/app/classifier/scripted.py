@@ -12,7 +12,7 @@ PLANTED: dict[str, Verdict] = {
         "ad_hominem",
         "you clearly haven't thought about this",
         0.90,
-        "person.default",
+        "person_about_person",
     ),
     "either we ban it or we lose everything": Verdict(
         True,
@@ -20,7 +20,7 @@ PLANTED: dict[str, Verdict] = {
         "false_dilemma",
         "either we ban it or we lose everything",
         0.88,
-        "argument.options",
+        "arg_only_options",
     ),
     "my neighbour tried it once": Verdict(
         True,
@@ -28,7 +28,7 @@ PLANTED: dict[str, Verdict] = {
         "hasty_generalisation",
         "my neighbour tried it once",
         0.80,
-        "argument.one_case",
+        "arg_one_case",
     ),
     "and then where does it stop": Verdict(
         True,
@@ -36,7 +36,7 @@ PLANTED: dict[str, Verdict] = {
         "slippery_slope",
         "and then where does it stop",
         0.60,
-        "argument.chain",
+        "arg_every_step",
     ),
 }
 

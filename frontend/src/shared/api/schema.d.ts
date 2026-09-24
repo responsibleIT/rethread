@@ -292,6 +292,11 @@ export interface components {
             classifier_backend: string;
             /** Model */
             model: string;
+            /**
+             * Temperature
+             * @description Model backend only; null for the others.
+             */
+            temperature: number | null;
             /** Threshold */
             threshold: number;
             /** Latency Budget S */

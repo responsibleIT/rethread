@@ -2,14 +2,14 @@
 
 A discussion tool for facilitated workshops, in which a classifier may comment on a message
 before it is sent. Read [doc/meta/OVERVIEW.md](doc/meta/OVERVIEW.md) first: it defines the vocabulary and the
-rules this code follows.
+rules this code follows. [doc/meta/CLASSIFIER.md](doc/meta/CLASSIFIER.md) covers the classifier.
 
 ## Layout
 
 ```
 backend/                 FastAPI. Single process; live room state is in memory.
-  app/classifier/        The classifier contract, the copy set, and the backends
-                         (scripted, rule_based; litellm next).
+  app/classifier/        The classifier contract, the copy set, the prompt (prompts/), and
+                         the backends: scripted, rule_based, litellm.
   app/domain/            Pure logic: models, allocation, the check (fail open), decision rows.
   app/runtime/           The live session: send path, clock, reveal; socket hub; snapshots.
   app/api/               REST routers (staff, participant) and the three socket endpoints.
@@ -80,6 +80,31 @@ After changing a table in `backend/app/db/tables.py`:
 uv run alembic revision --autogenerate -m "what changed"
 ```
 
+## Choosing the classifier
+
+One environment variable, `CLASSIFIER_BACKEND` (or `RETHREAD_BACKEND`):
+
+| Value | What it does |
+|---|---|
+| `rule_based` | Fixed patterns. The default. No network. |
+| `scripted` | Flags only planted phrases. Deterministic, for rehearsals and demos. |
+| `litellm` | The model, through the HvA proxy. Needs `RETHREAD_PROXY_KEY`. |
+
+For `litellm`, put the key in `.env` (next to `compose.yaml` for Docker, or in `backend/` when
+running directly), never in code or a committed file. `LLM_MODEL`, `LLM_API_BASE` and
+`LLM_JSON_MODE` are optional; see `backend/.env.example`. The app refuses to start on `litellm`
+without a key, rather than failing open on every message. Per message, anything that goes
+wrong (timeout, proxy error, output off the contract) fails open and the reason is recorded.
+
+Before relying on the model, probe the proxy for model ids, JSON mode and real latency:
+
+```sh
+cd backend && uv run python -m app.classifier.probe --runs 20
+```
+
+Read the slowest line, not the median. With a key set, `uv run pytest` also runs a live check
+that the same message gets the same verdict twice.
+
 ## Adding a classifier backend
 
 Implement the `Classifier` protocol in `backend/app/classifier/base.py` (an async
@@ -97,6 +122,5 @@ threshold, the one-card rule) is handled by `app/domain/check.py` and applies to
 ## Not built yet
 
 - Keycloak login. `STAFF_TOKEN` stands in for it behind `app/auth/staff.py`.
-- The `litellm` classifier backend.
 - The facilitator's written observations (the column exists on `sessions`).
 - The session operating token, so a running session does not depend on the identity provider.

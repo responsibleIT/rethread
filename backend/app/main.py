@@ -33,7 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         configure_logging()
         engine = make_engine(settings.database_url)
         sessionmaker = make_sessionmaker(engine)
-        classifier = build_classifier(settings.classifier_backend)
+        classifier = build_classifier(settings)
         recorder = Recorder(sessionmaker)
         app.state.topics = TopicRepository(sessionmaker)
         app.state.history = HistoryRepository(sessionmaker, recorder)

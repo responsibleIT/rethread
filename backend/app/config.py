@@ -7,21 +7,36 @@ here, before the day. Settings the facilitator may change per session live on th
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ClassifierBackend = Literal["scripted", "rule_based"]
+ClassifierBackend = Literal["scripted", "rule_based", "litellm"]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
 
     database_url: str = "sqlite+aiosqlite:///./rethread.db"
 
-    # Frozen classifier configuration.
-    classifier_backend: ClassifierBackend = "rule_based"
+    # Frozen classifier configuration. One variable picks the backend; nothing upstream of the
+    # factory knows which one is running.
+    classifier_backend: ClassifierBackend = Field(
+        default="rule_based",
+        validation_alias=AliasChoices("CLASSIFIER_BACKEND", "RETHREAD_BACKEND"),
+    )
     threshold: float = 0.75
     latency_budget_s: float = 2.5
+
+    # The model backend (litellm). The key only ever comes from the environment.
+    # Not Opus 4.8 as first planned: on the HvA proxy it refuses temperature 0 and ran over the
+    # budget. See doc/meta/CLASSIFIER.md section 6.
+    llm_model: str = "openai/claude-sonnet-4.6"
+    llm_api_base: str = "https://llmproxy.hva.nl/v1"
+    # 0 keeps verdicts repeatable (CLASSIFIER.md section 6). Some models on the proxy refuse 0;
+    # a higher value lets them run, at the cost of the same message getting different verdicts.
+    llm_temperature: float = 0.0
+    llm_json_mode: bool = True  # Ask for response_format JSON; turn off if the proxy refuses it.
+    rethread_proxy_key: SecretStr | None = None
 
     # Storage mode. Both default to false: an unset variable keeps nothing.
     store_participants: bool = False
@@ -33,10 +48,23 @@ class Settings(BaseSettings):
     # Directory holding the built frontend, served in production. Unset in development.
     frontend_dist: str | None = None
 
+    @field_validator("rethread_proxy_key", mode="before")
+    @classmethod
+    def _blank_key_is_no_key(cls, value: object) -> object:
+        return None if value == "" else value
+
     @model_validator(mode="after")
     def _messages_require_participants(self) -> "Settings":
         if self.store_messages and not self.store_participants:
             raise ValueError("STORE_MESSAGES requires STORE_PARTICIPANTS")
+        return self
+
+    @model_validator(mode="after")
+    def _model_backend_needs_a_key(self) -> "Settings":
+        # Refuse to start rather than fail open on every message: a session where the tool
+        # silently never speaks looks exactly like one where it had nothing to say.
+        if self.classifier_backend == "litellm" and self.rethread_proxy_key is None:
+            raise ValueError("CLASSIFIER_BACKEND=litellm requires RETHREAD_PROXY_KEY")
         return self
 
     @property
