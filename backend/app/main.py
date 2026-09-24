@@ -79,6 +79,8 @@ def _openapi(app: FastAPI) -> dict:
         events.CardShown,
         events.ClockTick,
         events.BudgetUpdated,
+        events.TypingUpdated,
+        events.PresenceUpdated,
         events.RoundEnded,
         events.AssistOff,
         events.ErrorEvent,
@@ -88,6 +90,7 @@ def _openapi(app: FastAPI) -> dict:
         events.SendMessage,
         events.CardDecision,
         events.Contest,
+        events.Typing,
     ]
     _, defs = models_json_schema(
         [(m, "serialization") for m in event_models],

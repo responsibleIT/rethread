@@ -12,7 +12,14 @@ from pydantic import ValidationError
 from app.auth.staff import verify_staff_token
 from app.runtime import views
 from app.runtime.manager import SessionError, SessionManager
-from app.schemas.events import CardDecision, Contest, Join, SendMessage, client_event_adapter
+from app.schemas.events import (
+    CardDecision,
+    Contest,
+    Join,
+    SendMessage,
+    Typing,
+    client_event_adapter,
+)
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -45,6 +52,7 @@ async def participant_socket(ws: WebSocket) -> None:
 
     manager.hub.attach_participant(participant.id, ws)
     try:
+        await manager.connected(session, participant)
         await ws.send_text(
             views.room_state(session, participant, manager.settings.threshold).model_dump_json()
         )
@@ -59,6 +67,8 @@ async def participant_socket(ws: WebSocket) -> None:
                         await manager.decide(session, participant, action, text)
                     case Contest():
                         await manager.contest(session, participant)
+                    case Typing(active=active):
+                        await manager.typing(session, participant, active)
                     case _:
                         raise SessionError("unexpected", "Unexpected frame")
             except ValidationError:
@@ -69,6 +79,7 @@ async def participant_socket(ws: WebSocket) -> None:
         pass
     finally:
         manager.hub.detach_participant(participant.id, ws)
+        await manager.disconnected(session, participant)
 
 
 @router.websocket("/ws/facilitator/{session_id}")

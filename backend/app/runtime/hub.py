@@ -21,6 +21,9 @@ class Hub:
         # A reconnect replaces the old socket; one phone, one socket.
         self._participants[participant_id] = ws
 
+    def is_connected(self, participant_id: str) -> bool:
+        return participant_id in self._participants
+
     def detach_participant(self, participant_id: str, ws: WebSocket) -> None:
         if self._participants.get(participant_id) is ws:
             del self._participants[participant_id]

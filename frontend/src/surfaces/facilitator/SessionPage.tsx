@@ -160,8 +160,8 @@ function JoinQrOverlay({ code, onClose }: { code: string; onClose: () => void })
   }, [onClose])
 
   return (
-    <div className="qr-overlay" onClick={onClose} role="dialog" aria-label="Join this session">
-      <div className="qr-card" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-label="Join this session">
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
         <QRCodeSVG value={joinUrl(code)} size={320} />
         <p className="qr-code">{code}</p>
         <p className="muted">{joinUrl(code)}</p>

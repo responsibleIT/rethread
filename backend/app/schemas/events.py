@@ -25,6 +25,12 @@ class MessageView(BaseModel):
     posted_at: datetime
 
 
+class NoticeView(BaseModel):
+    kind: Literal["joined", "left", "back"]
+    pseudonym: str
+    at: datetime
+
+
 class CardView(BaseModel):
     """Shown only on the author's own phone."""
 
@@ -89,6 +95,8 @@ class RoomState(BaseModel):
     phase: Literal["lobby", "round", "ended"]
     pseudonym: str
     members: list[str] = Field(description="Pseudonyms in this participant's room, for @mentions.")
+    away: list[str] = Field(description="Members gone long enough to count as having left.")
+    headcount: int = Field(description="People in the session; shown in the lobby.")
     topic: TopicView | None
     remaining_seconds: int
     char_cap: int
@@ -96,6 +104,8 @@ class RoomState(BaseModel):
     messages: list[MessageView]
     card: CardView | None
     reveal: PersonalReveal | None
+    typing: list[str] = Field(description="Pseudonyms typing in this room right now.")
+    notices: list[NoticeView] = Field(description="Joined / left / back lines for the thread.")
 
 
 class MessagePosted(BaseModel):
@@ -116,6 +126,22 @@ class ClockTick(BaseModel):
 class BudgetUpdated(BaseModel):
     type: Literal["budget_updated"] = "budget_updated"
     budget_left: int
+
+
+class TypingUpdated(BaseModel):
+    """Who in the room is typing. Includes the recipient; the client leaves itself out."""
+
+    type: Literal["typing_updated"] = "typing_updated"
+    typing: list[str]
+
+
+class PresenceUpdated(BaseModel):
+    """Someone joined, left or came back. Carries the room's member lists in full."""
+
+    type: Literal["presence"] = "presence"
+    notice: NoticeView
+    members: list[str]
+    away: list[str]
 
 
 class RoundEnded(BaseModel):
@@ -170,6 +196,8 @@ ServerEvent = Annotated[
     | CardShown
     | ClockTick
     | BudgetUpdated
+    | TypingUpdated
+    | PresenceUpdated
     | RoundEnded
     | AssistOff
     | ErrorEvent
@@ -204,7 +232,16 @@ class Contest(BaseModel):
     type: Literal["contest"] = "contest"
 
 
-ClientEvent = Annotated[Join | SendMessage | CardDecision | Contest, Field(discriminator="type")]
+class Typing(BaseModel):
+    """Sent from the composer only, never while revising inside a card."""
+
+    type: Literal["typing"] = "typing"
+    active: bool
+
+
+ClientEvent = Annotated[
+    Join | SendMessage | CardDecision | Contest | Typing, Field(discriminator="type")
+]
 
 client_event_adapter: TypeAdapter[ClientEvent] = TypeAdapter(ClientEvent)
 server_event_adapter: TypeAdapter[ServerEvent] = TypeAdapter(ServerEvent)

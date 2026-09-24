@@ -6,6 +6,7 @@ import { Composer } from './Composer'
 import { PersonalRevealView } from './PersonalRevealView'
 import { RoomMembers } from './RoomMembers'
 import { Thread } from './Thread'
+import { TypingLine } from './TypingLine'
 import { useKeyboardInset } from './useKeyboardInset'
 import { useRoom } from './useRoom'
 
@@ -13,7 +14,7 @@ type Props = { token: string; onRejected: () => void }
 
 export function Room({ token, onRejected }: Props) {
   useKeyboardInset()
-  const { view, status, sendMessage, decide, contest, dismissNotice } = useRoom(token)
+  const { view, status, sendMessage, decide, contest, dismissNotice, setTyping } = useRoom(token)
   // The draft lives here, above the socket, so it survives a dropped connection.
   const [draft, setDraft] = useState('')
 
@@ -31,6 +32,9 @@ export function Room({ token, onRejected }: Props) {
         <p className="muted">For this session you are</p>
         <p className="pseudonym">{snapshot.pseudonym}</p>
         <p className="muted">Waiting for the facilitator to start.</p>
+        <p className="lobby-count">
+          {snapshot.headcount} {snapshot.headcount === 1 ? 'person is' : 'people are'} here
+        </p>
       </main>
     )
   }
@@ -54,18 +58,20 @@ export function Room({ token, onRejected }: Props) {
       <header className="room-header">
         <div className="proposition">{snapshot.topic?.proposition}</div>
         <div className="room-meta">
-          <RoomMembers members={snapshot.members} me={snapshot.pseudonym} onMention={addMention} />
+          <RoomMembers members={snapshot.members} away={snapshot.away} me={snapshot.pseudonym} onMention={addMention} />
           <span className="clock">{formatClock(view.remaining)}</span>
         </div>
       </header>
-      <Thread messages={view.messages} pending={view.pending} me={snapshot.pseudonym} members={snapshot.members} topic={snapshot.topic ?? null} />
+      <Thread messages={view.messages} pending={view.pending} me={snapshot.pseudonym} members={snapshot.members} topic={snapshot.topic ?? null} notices={view.notices} />
       {view.notice && (
         <button className="notice" onClick={dismissNotice}>
           {view.notice}
         </button>
       )}
+      <TypingLine typing={view.typing} me={snapshot.pseudonym} />
       <Composer
         draft={draft}
+        onTyping={setTyping}
         onDraft={setDraft}
         charCap={snapshot.char_cap}
         budget={view.budget}

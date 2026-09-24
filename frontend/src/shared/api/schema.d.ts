@@ -694,6 +694,21 @@ export interface components {
              */
             posted_at: string;
         };
+        /** NoticeView */
+        NoticeView: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "joined" | "left" | "back";
+            /** Pseudonym */
+            pseudonym: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
         /**
          * PersonalReveal
          * @description Only on that person's own phone (OVERVIEW rule 12).
@@ -713,6 +728,23 @@ export interface components {
             dont_send: number;
             /** Contested */
             contested: number;
+        };
+        /**
+         * PresenceUpdated
+         * @description Someone joined, left or came back. Carries the room's member lists in full.
+         */
+        PresenceUpdated: {
+            /**
+             * Type
+             * @default presence
+             * @constant
+             */
+            type: "presence";
+            notice: components["schemas"]["NoticeView"];
+            /** Members */
+            members: string[];
+            /** Away */
+            away: string[];
         };
         /**
          * RoomState
@@ -737,6 +769,16 @@ export interface components {
              * @description Pseudonyms in this participant's room, for @mentions.
              */
             members: string[];
+            /**
+             * Away
+             * @description Members gone long enough to count as having left.
+             */
+            away: string[];
+            /**
+             * Headcount
+             * @description People in the session; shown in the lobby.
+             */
+            headcount: number;
             topic: components["schemas"]["TopicView"] | null;
             /** Remaining Seconds */
             remaining_seconds: number;
@@ -748,6 +790,16 @@ export interface components {
             messages: components["schemas"]["MessageView"][];
             card: components["schemas"]["CardView"] | null;
             reveal: components["schemas"]["PersonalReveal"] | null;
+            /**
+             * Typing
+             * @description Pseudonyms typing in this room right now.
+             */
+            typing: string[];
+            /**
+             * Notices
+             * @description Joined / left / back lines for the thread.
+             */
+            notices: components["schemas"]["NoticeView"][];
         };
         /** RoundEnded */
         RoundEnded: {
@@ -798,6 +850,34 @@ export interface components {
             client_id: string;
             /** Text */
             text: string;
+        };
+        /**
+         * Typing
+         * @description Sent from the composer only, never while revising inside a card.
+         */
+        Typing: {
+            /**
+             * Type
+             * @default typing
+             * @constant
+             */
+            type: "typing";
+            /** Active */
+            active: boolean;
+        };
+        /**
+         * TypingUpdated
+         * @description Who in the room is typing. Includes the recipient; the client leaves itself out.
+         */
+        TypingUpdated: {
+            /**
+             * Type
+             * @default typing_updated
+             * @constant
+             */
+            type: "typing_updated";
+            /** Typing */
+            typing: string[];
         };
     };
     responses: never;

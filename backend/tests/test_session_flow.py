@@ -199,5 +199,7 @@ def test_a_late_joiner_appears_in_the_room_members(client, staff_headers):
 
         assert len(roommates) == 2
         for token in roommates:
-            members = receive(sockets[token], "room_state")["members"]
-            assert late["pseudonym"] in members and len(members) == 3
+            presence = receive(sockets[token], "presence")
+            assert presence["notice"]["kind"] == "joined"
+            assert presence["notice"]["pseudonym"] == late["pseudonym"]
+            assert late["pseudonym"] in presence["members"] and len(presence["members"]) == 3

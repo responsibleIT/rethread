@@ -27,5 +27,17 @@ services:
       STORE_PARTICIPANTS: ${STORE_PARTICIPANTS:-true}
       STORE_MESSAGES: ${STORE_MESSAGES:-true}
 
+  # Database browser, as in dpp. Opt-in: docker compose --profile tools up -d bytebase
+  # Bound to this machine only: the database holds stored messages when STORE_MESSAGES is on.
+  bytebase:
+    image: bytebase/bytebase:latest
+    profiles: [tools]
+    command: --data /var/opt/bytebase --port 8080
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [bytebase-data:/var/opt/bytebase]
+    depends_on:
+      db: { condition: service_healthy }
+
 volumes:
   pgdata:
+  bytebase-data:

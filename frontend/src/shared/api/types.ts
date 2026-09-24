@@ -16,6 +16,7 @@ export type RoomTranscript = S['RoomTranscript']
 
 export type TopicView = S['TopicView']
 export type MessageView = S['MessageView']
+export type NoticeView = S['NoticeView']
 export type CardView = S['CardView']
 export type PersonalReveal = S['PersonalReveal']
 export type PooledReveal = S['PooledRevealView']
@@ -34,6 +35,8 @@ export type ParticipantEvent =
   | S['CardShown']
   | S['ClockTick']
   | S['BudgetUpdated']
+  | S['TypingUpdated']
+  | S['PresenceUpdated']
   | S['RoundEnded']
   | S['ErrorEvent']
 
@@ -43,4 +46,4 @@ export type ConsoleEvent = ConsoleState | S['ClockTick'] | S['AssistOff']
 /** Everything the server may send on a room screen socket. */
 export type ScreenEvent = ScreenState | S['ClockTick'] | S['AssistOff']
 
-export type ClientEvent = S['SendMessage'] | S['CardDecision'] | S['Contest']
+export type ClientEvent = S['SendMessage'] | S['CardDecision'] | S['Contest'] | S['Typing']

@@ -86,6 +86,10 @@ class Participant:
     card: OpenCard | None = None
     flags_this_round: int = 0
     figures: PersonalFigures = field(default_factory=PersonalFigures)
+    # Presence. A dropped socket is routine on a phone; only a long absence counts as "left".
+    connected: bool = False
+    disconnected_at: datetime | None = None
+    away: bool = False
 
     @classmethod
     def create(cls, pseudonym: str) -> "Participant":
@@ -102,6 +106,21 @@ class Message:
     posted_at: datetime
 
 
+class NoticeKind(StrEnum):
+    JOINED = "joined"
+    LEFT = "left"
+    BACK = "back"
+
+
+@dataclass(frozen=True)
+class Notice:
+    """A presence line in the thread. Lives and dies with the round's messages."""
+
+    kind: NoticeKind
+    pseudonym: str
+    at: datetime
+
+
 @dataclass
 class Room:
     id: str
@@ -112,6 +131,20 @@ class Room:
     messages: list[Message] = field(default_factory=list)
     # Kept after the round, when message text is gone.
     message_count: int = 0
+    # Who is typing in the composer, and until when. Presence only: never stored.
+    typing: dict[str, datetime] = field(default_factory=dict)
+    notices: list[Notice] = field(default_factory=list)
+
+    def typing_pseudonyms(self, participants: dict[str, "Participant"]) -> list[str]:
+        return sorted(participants[pid].pseudonym for pid in self.typing)
+
+    def members(self, participants: dict[str, "Participant"]) -> list[str]:
+        return sorted(participants[pid].pseudonym for pid in self.participant_ids)
+
+    def away(self, participants: dict[str, "Participant"]) -> list[str]:
+        return sorted(
+            participants[pid].pseudonym for pid in self.participant_ids if participants[pid].away
+        )
 
 
 @dataclass

@@ -1,63 +1,65 @@
-"""Assigned, never chosen, never linked to a person, gone when the session ends."""
+"""Assigned, never chosen, never linked to a person, gone when the session ends.
+
+Names are single, gentle, non-predator animals. Animals whose names double as insults in
+English (donkey, cow, pig, sloth, goat, sheep, chicken) are left out on purpose: in a tool
+about remarks aimed at the person, "@Donkey" should not read as one.
+"""
 
 import random
 
-_ADJECTIVES = [
-    "Amber",
-    "Brisk",
-    "Cobalt",
-    "Dusky",
-    "Ember",
-    "Fern",
-    "Gentle",
-    "Hazel",
-    "Indigo",
-    "Jade",
-    "Keen",
-    "Lunar",
-    "Misty",
-    "Nimble",
-    "Olive",
-    "Plum",
-    "Quiet",
-    "Russet",
-    "Silver",
-    "Teal",
-    "Umber",
-    "Velvet",
-    "Willow",
-    "Zesty",
-]
-_NOUNS = [
-    "Heron",
-    "Otter",
-    "Falcon",
-    "Badger",
-    "Lynx",
-    "Marten",
-    "Wren",
-    "Stoat",
+ANIMALS = [
+    "Alpaca",
+    "Antelope",
+    "Beaver",
+    "Budgie",
+    "Butterfly",
+    "Canary",
+    "Capybara",
+    "Chinchilla",
+    "Deer",
+    "Dormouse",
+    "Dove",
+    "Dugong",
+    "Elephant",
+    "Fawn",
     "Finch",
+    "Gazelle",
+    "Giraffe",
+    "Hamster",
     "Hare",
-    "Newt",
-    "Plover",
-    "Raven",
-    "Seal",
-    "Tern",
-    "Vole",
-    "Egret",
-    "Ibis",
+    "Kangaroo",
+    "Koala",
+    "Lamb",
+    "Llama",
+    "Manatee",
+    "Marmot",
+    "Okapi",
+    "Panda",
+    "Parakeet",
+    "Pika",
+    "Pony",
+    "Quokka",
+    "Rabbit",
+    "Reindeer",
+    "Squirrel",
+    "Tapir",
+    "Tortoise",
+    "Wallaby",
+    "Wombat",
+    "Yak",
+    "Zebra",
 ]
 
 
 def assign_pseudonym(taken: set[str], rng: random.Random | None = None) -> str:
     rng = rng or random.SystemRandom()
-    for _ in range(200):
-        name = f"{rng.choice(_ADJECTIVES)} {rng.choice(_NOUNS)}"
-        if name not in taken:
-            return name
-    # Space exhausted: fall back to a numbered name.
-    n = len(taken) + 1
-    while f"Guest {n}" in taken:
+    free = [name for name in ANIMALS if name not in taken]
+    if free:
+        return rng.choice(free)
+    # More people than animals: number them, still a single animal name.
+    n = 2
+    while True:
+        for name in ANIMALS:
+            if f"{name} {n}" not in taken:
+                return f"{name} {n}"
         n += 1
-    return f"Guest {n}"

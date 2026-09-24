@@ -341,3 +341,30 @@
   margin: 6px 0 0;
   white-space: pre-line;
 }
+
+/* ---- Typing ----------------------------------------------------------------------------- */
+
+.typing-line {
+  min-height: 1.4em;
+  padding: 0 16px 2px;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+/* ---- Presence --------------------------------------------------------------------------- */
+
+.presence-notice {
+  align-self: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.members-list li.away button {
+  opacity: 0.5;
+}
+
+.lobby-count {
+  margin-top: 2rem;
+  font-weight: 600;
+}

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useReducer } from 'react'
-import type { CardView, MessageView, ParticipantEvent, PersonalReveal, RoomState } from '../../shared/api/types'
+import { useCallback, useEffect, useReducer, useRef } from 'react'
+import type { CardView, MessageView, NoticeView, ParticipantEvent, PersonalReveal, RoomState } from '../../shared/api/types'
 import { randomId } from '../../shared/id'
 import { useSocket } from '../../shared/socket/useSocket'
 
@@ -8,6 +8,9 @@ import { useSocket } from '../../shared/socket/useSocket'
  * as posted: the server fails open, so the client must never be stricter than the server.
  */
 const CLIENT_SEND_TIMEOUT_MS = 3000
+
+/** Refresh "is writing…" this often while keys are pressed; the server forgets it after 5 s. */
+const TYPING_REFRESH_MS = 2500
 
 type Pending = { client_id: string; text: string }
 
@@ -19,6 +22,8 @@ export type RoomView = {
   remaining: number
   budget: number
   reveal: PersonalReveal | null
+  typing: string[]
+  notices: NoticeView[]
   notice: string | null
 }
 
@@ -37,6 +42,8 @@ const initial: RoomView = {
   remaining: 0,
   budget: 0,
   reveal: null,
+  typing: [],
+  notices: [],
   notice: null,
 }
 
@@ -59,6 +66,8 @@ function reducer(state: RoomView, action: Action): RoomView {
         remaining: action.remaining_seconds,
         budget: action.budget_left,
         reveal: action.reveal ?? null,
+        typing: action.typing,
+        notices: action.notices,
       }
     }
     case 'message_posted': {
@@ -78,6 +87,14 @@ function reducer(state: RoomView, action: Action): RoomView {
       return { ...state, remaining: action.remaining_seconds }
     case 'budget_updated':
       return { ...state, budget: action.budget_left }
+    case 'typing_updated':
+      return { ...state, typing: action.typing }
+    case 'presence':
+      return {
+        ...state,
+        notices: [...state.notices, action.notice],
+        snapshot: state.snapshot && { ...state.snapshot, members: action.members, away: action.away },
+      }
     case 'round_ended':
       return {
         ...state,
@@ -122,8 +139,24 @@ export function useRoom(token: string) {
     return () => clearTimeout(timer)
   }, [pendingId, pendingText])
 
+  // "is writing…": throttled, and only ever from the composer (never from revising in a card).
+  const typingActive = useRef(false)
+  const typingSentAt = useRef(0)
+  const setTyping = useCallback(
+    (active: boolean) => {
+      const now = Date.now()
+      if (active ? typingActive.current && now - typingSentAt.current < TYPING_REFRESH_MS : !typingActive.current) return
+      if (send({ type: 'typing', active })) {
+        typingActive.current = active
+        typingSentAt.current = now
+      }
+    },
+    [send],
+  )
+
   const sendMessage = useCallback(
     (text: string) => {
+      typingActive.current = false // The server clears it on send.
       const pending = { client_id: randomId(), text }
       if (send({ type: 'send_message', ...pending })) dispatch({ type: 'local/send', pending })
       return pending.client_id
@@ -145,5 +178,5 @@ export function useRoom(token: string) {
   const contest = useCallback(() => send({ type: 'contest' }), [send])
   const dismissNotice = useCallback(() => dispatch({ type: 'local/dismiss_notice' }), [])
 
-  return { view, status, sendMessage, decide, contest, dismissNotice }
+  return { view, status, sendMessage, decide, contest, dismissNotice, setTyping }
 }

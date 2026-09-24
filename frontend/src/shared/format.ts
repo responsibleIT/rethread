@@ -12,3 +12,10 @@ export function humanizeMove(move: string): string {
 export function joinUrl(code: string): string {
   return `${location.origin}/join/${code}`
 }
+
+/** "just now", "1 min ago", "4 min ago". A phone clock slightly ahead of the server reads as now. */
+export function timeAgo(iso: string, now: number): string {
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000)
+  if (!(minutes >= 1)) return 'just now'
+  return `${minutes} min ago`
+}

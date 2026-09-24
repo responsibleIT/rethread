@@ -23,6 +23,8 @@ from app.domain.decision import WANTED_TO_SPEAK, AuthorAction, DecisionRow, Outc
 from app.domain.models import (
     Condition,
     Message,
+    Notice,
+    NoticeKind,
     OpenCard,
     Participant,
     Phase,
@@ -44,10 +46,18 @@ from app.schemas.events import (
     ClockTick,
     ErrorEvent,
     MessagePosted,
+    PresenceUpdated,
     RoundEnded,
+    TypingUpdated,
 )
 
 log = logging.getLogger(__name__)
+
+# A typing signal lasts this long unless the composer refreshes it.
+TYPING_TTL = timedelta(seconds=5)
+# Phones drop sockets all the time (locked screen, backgrounded tab). Only an absence this long
+# is announced as "left"; anything shorter is invisible to the room.
+AWAY_AFTER = timedelta(seconds=45)
 
 _CODE_ALPHABET = "".join(c for c in string.ascii_uppercase + string.digits if c not in "O0I1L")
 
@@ -144,10 +154,12 @@ class SessionManager:
                 await self.recorder.store_participants(
                     session.id, [(participant.pseudonym, room.label, room.condition.value)]
                 )
-            # The room's member list changed: everyone already there gets a fresh snapshot.
-            for pid in room.participant_ids:
-                if pid != participant.id:
-                    await self._push_room_state(session, session.participants[pid])
+            await self._announce(session, participant, NoticeKind.JOINED)
+        elif session.phase == Phase.LOBBY:
+            # The lobby shows how many are here, so the wait has some life in it.
+            for other in session.participants.values():
+                if other.id != participant.id:
+                    await self._push_room_state(session, other)
         await self._push_overview(session)
         return session, participant
 
@@ -197,6 +209,10 @@ class SessionManager:
         started = now()
         session.ends_at = started + timedelta(seconds=round_seconds)
         session.phase = Phase.ROUND
+        # Someone who closed the lobby tab is seated anyway; they are announced as left in time.
+        for participant in session.participants.values():
+            if not participant.connected and participant.disconnected_at is None:
+                participant.disconnected_at = started
 
         await self.recorder.start_session(
             session.id,
@@ -254,6 +270,8 @@ class SessionManager:
         # Message text exists for the length of the round and no longer.
         for room in session.rooms.values():
             room.messages.clear()
+            room.notices.clear()
+            room.typing.clear()
 
         await self.recorder.end_session(session.id, now())
         self._reveals[session.id] = await self.recorder.pooled_reveal(session.id)
@@ -294,6 +312,8 @@ class SessionManager:
     ) -> None:
         text = text.strip()
         room = self._require_can_send(session, participant, text)
+        # Stop "writing…" before the check runs, so a card never shows as a long pause.
+        await self._set_typing(session, room, participant, False)
         participant.busy = True
         try:
             result = await self._check(text)
@@ -375,6 +395,82 @@ class SessionManager:
             participant.card.contested = True
             participant.figures.contested += 1
 
+    # ---- Presence ------------------------------------------------------------------------
+
+    async def connected(self, session: Session, participant: Participant) -> None:
+        participant.connected = True
+        participant.disconnected_at = None
+        if participant.away:
+            participant.away = False
+            await self._announce(session, participant, NoticeKind.BACK)
+
+    async def disconnected(self, session: Session, participant: Participant) -> None:
+        if self.hub.is_connected(participant.id):
+            return  # A newer socket already replaced this one.
+        participant.connected = False
+        participant.disconnected_at = now()
+        room = session.room_of(participant)
+        if room is not None and participant.id in room.typing:
+            await self._set_typing(session, room, participant, False)
+
+    async def _sweep_presence(self, session: Session) -> None:
+        cutoff = now() - AWAY_AFTER
+        for participant in session.participants.values():
+            gone = participant.disconnected_at
+            if not participant.connected and not participant.away and gone and gone <= cutoff:
+                participant.away = True
+                await self._announce(session, participant, NoticeKind.LEFT)
+
+    async def _announce(self, session: Session, participant: Participant, kind: NoticeKind) -> None:
+        room = session.room_of(participant)
+        if session.phase != Phase.ROUND or room is None:
+            return
+        notice = Notice(kind, participant.pseudonym, now())
+        room.notices.append(notice)
+        await self.hub.to_participants(
+            room.participant_ids,
+            PresenceUpdated(
+                notice=views.notice_view(notice),
+                members=room.members(session.participants),
+                away=room.away(session.participants),
+            ),
+        )
+
+    # ---- Typing --------------------------------------------------------------------------
+
+    async def typing(self, session: Session, participant: Participant, active: bool) -> None:
+        room = session.room_of(participant)
+        if session.phase != Phase.ROUND or room is None:
+            return
+        # While a check runs or a card is open, the composer is locked: ignore stray signals.
+        await self._set_typing(session, room, participant, active and not participant.busy)
+
+    async def _set_typing(
+        self, session: Session, room: Room, participant: Participant, active: bool
+    ) -> None:
+        was_typing = participant.id in room.typing
+        if active:
+            room.typing[participant.id] = now() + TYPING_TTL
+        else:
+            room.typing.pop(participant.id, None)
+        if was_typing != active:
+            await self._push_typing(session, room)
+
+    async def _expire_typing(self, session: Session) -> None:
+        current = now()
+        for room in session.rooms.values():
+            expired = [pid for pid, until in room.typing.items() if until <= current]
+            for pid in expired:
+                del room.typing[pid]
+            if expired:
+                await self._push_typing(session, room)
+
+    async def _push_typing(self, session: Session, room: Room) -> None:
+        await self.hub.to_participants(
+            room.participant_ids,
+            TypingUpdated(typing=room.typing_pseudonyms(session.participants)),
+        )
+
     async def _send_revision(
         self, session: Session, participant: Participant, room: Room, client_id: str, text: str
     ) -> None:
@@ -411,16 +507,21 @@ class SessionManager:
         room.message_count += 1
         # The counter drops only when a message is actually posted (OVERVIEW rule 4).
         participant.figures.posted += 1
+        # Store before announcing, so any message a phone has seen is already on record.
+        if self.settings.store_messages:
+            try:
+                await self.recorder.store_message(
+                    session.id, room.label, participant.pseudonym, text, message.posted_at
+                )
+            except Exception:
+                # As with decision rows: storage failing never stops a message.
+                log.exception("failed to store message")
         await self.hub.to_participants(
             room.participant_ids, MessagePosted(message=views.message_view(message))
         )
         await self.hub.to_participant(
             participant.id, BudgetUpdated(budget_left=session.budget_left(participant))
         )
-        if self.settings.store_messages:
-            await self.recorder.store_message(
-                session.id, room.label, participant.pseudonym, text, message.posted_at
-            )
         await self._push_overview(session)
 
     def _row(
@@ -499,6 +600,8 @@ class SessionManager:
                 await self.hub.to_participants(list(session.participants), tick)
                 await self.hub.to_facilitators(session.id, tick)
                 await self.hub.to_screens(session.id, tick)
+                await self._expire_typing(session)
+                await self._sweep_presence(session)
                 await asyncio.sleep(1)
             await self.end_round(session.id)
         except asyncio.CancelledError:

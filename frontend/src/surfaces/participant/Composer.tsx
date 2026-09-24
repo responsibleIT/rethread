@@ -10,9 +10,10 @@ type Props = {
   members: string[]
   me: string
   onSend: () => void
+  onTyping: (active: boolean) => void
 }
 
-export function Composer({ draft, onDraft, charCap, budget, locked, members, me, onSend }: Props) {
+export function Composer({ draft, onDraft, charCap, budget, locked, members, me, onSend, onTyping }: Props) {
   const textarea = useRef<HTMLTextAreaElement>(null)
   const [caret, setCaret] = useState(0)
   const remaining = charCap - draft.length
@@ -71,8 +72,10 @@ export function Composer({ draft, onDraft, charCap, budget, locked, members, me,
         enterKeyHint="send"
         onChange={(e) => {
           onDraft(e.target.value)
+          onTyping(e.target.value.trim().length > 0)
           trackCaret(e)
         }}
+        onBlur={() => onTyping(false)}
         onSelect={trackCaret}
         onKeyDown={(e) => {
           // Enter sends, Shift+Enter breaks the line. Leave Enter alone mid-IME composition.

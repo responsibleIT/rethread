@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { load, save } from '../../shared/storage'
+import { AboutButton } from './AboutButton'
 import { HistoryDetailPage } from './HistoryDetailPage'
 import { HistoryPage } from './HistoryPage'
 import { SessionPage } from './SessionPage'
@@ -36,6 +37,7 @@ export default function FacilitatorSurface() {
             <NavLink to="/console/history">History</NavLink>
             <NavLink to="/console/topics">Topic library</NavLink>
           </nav>
+          <AboutButton />
           <button className="link" onClick={() => signIn(null)}>
             Sign out
           </button>

@@ -48,6 +48,19 @@ from phones on the same network via the QR code. `/screen/<code>` is the room sc
 
 The whole thing as it will ship: `docker compose up --build`, then http://localhost:8000.
 
+## Looking inside the database
+
+Bytebase runs as an opt-in compose service, reachable from this machine only:
+
+```sh
+docker compose --profile tools up -d bytebase   # http://localhost:8080
+```
+
+On first start, create the local admin account, then add an instance: PostgreSQL, host `db`,
+port `5432`, user `rethread`, password `rethread`, database `rethread`. Stop it with
+`docker compose stop bytebase`. With `STORE_MESSAGES` on, what it shows includes participants'
+message text, so keep it off shared screens.
+
 ## Checks
 
 ```sh

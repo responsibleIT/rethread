@@ -10,6 +10,7 @@ from app.domain.allocation import MIN_HEADCOUNT, max_pairs, propose_pairs
 from app.domain.models import (
     Condition,
     Message,
+    Notice,
     OpenCard,
     Participant,
     Phase,
@@ -21,6 +22,7 @@ from app.schemas.events import (
     ConditionTotalsView,
     ConsoleState,
     MessageView,
+    NoticeView,
     PersonalReveal,
     PooledRevealView,
     RoomCount,
@@ -44,6 +46,10 @@ def message_view(message: Message) -> MessageView:
         text=message.text,
         posted_at=message.posted_at,
     )
+
+
+def notice_view(notice: Notice) -> NoticeView:
+    return NoticeView(kind=notice.kind.value, pseudonym=notice.pseudonym, at=notice.at)
 
 
 def card_view(card: OpenCard, threshold: float) -> CardView:
@@ -91,9 +97,9 @@ def room_state(session: Session, participant: Participant, threshold: float) -> 
     return RoomState(
         phase=session.phase.value,
         pseudonym=participant.pseudonym,
-        members=sorted(session.participants[pid].pseudonym for pid in room.participant_ids)
-        if room
-        else [],
+        members=room.members(session.participants) if room else [],
+        away=room.away(session.participants) if room else [],
+        headcount=len(session.participants),
         topic=topic_view(settings.topic if settings else None),
         remaining_seconds=session.remaining_seconds(),
         char_cap=settings.char_cap if settings else 0,
@@ -102,6 +108,8 @@ def room_state(session: Session, participant: Participant, threshold: float) -> 
         # A reload never escapes a card: the open card comes back in the snapshot.
         card=card_view(card, threshold) if card else None,
         reveal=personal_reveal(session, participant) if session.phase == Phase.ENDED else None,
+        typing=room.typing_pseudonyms(session.participants) if room else [],
+        notices=[notice_view(n) for n in room.notices] if room else [],
     )
 
 
