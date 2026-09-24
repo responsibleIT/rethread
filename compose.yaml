@@ -1,0 +1,31 @@
+# Development: Postgres plus the application container.
+# For day-to-day work run the backend and Vite directly (see README) against `db`.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: rethread
+      POSTGRES_PASSWORD: rethread
+      POSTGRES_DB: rethread
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rethread"]
+      interval: 2s
+      retries: 15
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://rethread:rethread@db:5432/rethread
+      STAFF_TOKEN: ${STAFF_TOKEN:-dev-staff-token}
+      CLASSIFIER_BACKEND: ${CLASSIFIER_BACKEND:-rule_based}
+      # Both on in development, where real message text is how a prompt gets tuned.
+      STORE_PARTICIPANTS: ${STORE_PARTICIPANTS:-true}
+      STORE_MESSAGES: ${STORE_MESSAGES:-true}
+
+volumes:
+  pgdata:

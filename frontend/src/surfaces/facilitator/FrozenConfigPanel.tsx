@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react'
+import type { FrozenConfig } from '../../shared/api/types'
+import { useStaff } from './staffApi'
+
+const STORAGE_LABEL: Record<string, string> = {
+  nothing: 'Nothing a participant writes is kept',
+  participants: 'Pseudonyms and room assignments are kept',
+  participants_and_messages: 'Pseudonyms and message text are kept',
+}
+
+/** Frozen before the day. Shown here, never editable here. */
+export function FrozenConfigPanel() {
+  const api = useStaff()
+  const [config, setConfig] = useState<FrozenConfig | null>(null)
+  useEffect(() => {
+    api.config().then(setConfig).catch(() => setConfig(null))
+  }, [api])
+  if (!config) return null
+
+  return (
+    <section className="panel frozen">
+      <h3>Frozen configuration</h3>
+      <dl>
+        <dt>Storage</dt>
+        <dd className={config.storage_mode === 'nothing' ? '' : 'warn'}>{STORAGE_LABEL[config.storage_mode] ?? config.storage_mode}</dd>
+        <dt>Classifier</dt>
+        <dd>
+          {config.classifier_backend} · {config.model}
+        </dd>
+        <dt>Threshold</dt>
+        <dd>{config.threshold}</dd>
+        <dt>Latency budget</dt>
+        <dd>{config.latency_budget_s}s</dd>
+        <dt>Copy set</dt>
+        <dd>
+          {config.copy_version} · <code>{config.copy_hash}</code>
+        </dd>
+        <dt>Prompt</dt>
+        <dd>{config.prompt_hash ? <code>{config.prompt_hash}</code> : 'none (no model prompt)'}</dd>
+      </dl>
+    </section>
+  )
+}

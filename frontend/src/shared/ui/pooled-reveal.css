@@ -1,0 +1,26 @@
+.pooled-reveal table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.pooled-reveal th,
+.pooled-reveal td {
+  padding: 0.5em 0.75em;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.pooled-reveal th[scope='row'] {
+  text-align: left;
+  font-weight: 400;
+}
+
+.pooled-reveal thead th {
+  font-weight: 600;
+}
+
+.pooled-reveal .disclosure {
+  color: var(--text-muted);
+  margin-top: 1em;
+}

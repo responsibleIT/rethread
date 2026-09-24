@@ -1,0 +1,143 @@
+"""In-memory state for a live session. Nothing here is persisted directly.
+
+Room state lives in process memory by design (single instance, see OVERVIEW §7). Message text
+and pseudonyms exist here for the length of the round and nowhere else unless the storage
+flags say otherwise.
+"""
+
+import secrets
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import StrEnum
+
+from app.classifier.base import Verdict
+from app.classifier.copy_set import Line
+from app.domain.decision import DecisionRow
+
+
+class Condition(StrEnum):
+    MODERATED = "moderated"
+    UNMODERATED = "unmoderated"
+
+
+class Phase(StrEnum):
+    LOBBY = "lobby"
+    ROUND = "round"
+    ENDED = "ended"
+
+
+def new_id() -> str:
+    return uuid.uuid4().hex
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+@dataclass(frozen=True)
+class TopicSnapshot:
+    """The topic as it was read on the day. Later library edits never rewrite it."""
+
+    id: int
+    title: str
+    proposition: str
+    context: str
+
+
+@dataclass(frozen=True)
+class RoundSettings:
+    topic: TopicSnapshot
+    pairs: int
+    char_cap: int
+    messages_per_person: int
+    round_seconds: int
+
+
+@dataclass
+class PersonalFigures:
+    """Only ever shown on the participant's own phone."""
+
+    posted: int = 0
+    flagged: int = 0  # Times the tool spoke, or would have spoken.
+    send_as_is: int = 0
+    revised: int = 0
+    dont_send: int = 0
+    contested: int = 0
+
+
+@dataclass
+class OpenCard:
+    client_id: str
+    text: str
+    verdict: Verdict
+    line: Line
+    row: DecisionRow
+    contested: bool = False
+
+
+@dataclass
+class Participant:
+    id: str
+    token: str
+    pseudonym: str
+    room_id: str | None = None
+    busy: bool = False  # A check is in flight or a card is open.
+    card: OpenCard | None = None
+    flags_this_round: int = 0
+    figures: PersonalFigures = field(default_factory=PersonalFigures)
+
+    @classmethod
+    def create(cls, pseudonym: str) -> "Participant":
+        return cls(id=new_id(), token=secrets.token_urlsafe(24), pseudonym=pseudonym)
+
+
+@dataclass
+class Message:
+    id: str
+    client_id: str
+    author_id: str
+    pseudonym: str
+    text: str
+    posted_at: datetime
+
+
+@dataclass
+class Room:
+    id: str
+    label: str
+    pair: int
+    condition: Condition
+    participant_ids: list[str] = field(default_factory=list)
+    messages: list[Message] = field(default_factory=list)
+    # Kept after the round, when message text is gone.
+    message_count: int = 0
+
+
+@dataclass
+class Session:
+    id: str
+    join_code: str
+    phase: Phase = Phase.LOBBY
+    participants: dict[str, Participant] = field(default_factory=dict)
+    rooms: dict[str, Room] = field(default_factory=dict)
+    settings: RoundSettings | None = None
+    ends_at: datetime | None = None
+    assist_on: bool = True
+
+    def remaining_seconds(self) -> int:
+        if self.ends_at is None:
+            return self.settings.round_seconds if self.settings else 0
+        return max(0, round((self.ends_at - now()).total_seconds()))
+
+    def room_of(self, participant: Participant) -> Room | None:
+        return self.rooms.get(participant.room_id) if participant.room_id else None
+
+    def budget_left(self, participant: Participant) -> int:
+        if self.settings is None:
+            return 0
+        return self.settings.messages_per_person - participant.figures.posted
+
+    @property
+    def total_messages(self) -> int:
+        return sum(room.message_count for room in self.rooms.values())

@@ -1,0 +1,89 @@
+"""One pass of a message through the classifier, with every failure turned into fail open.
+
+Fail open (OVERVIEW rule 20): timeout, error, unusable output, or a span that is not the
+author's own words all mean the message sends unflagged and the reason is recorded.
+"""
+
+import asyncio
+import logging
+import time
+from dataclasses import dataclass
+
+from app.classifier.base import Classifier, Verdict
+from app.classifier.copy_set import LINES, Line
+from app.domain.decision import Outcome
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    verdict: Verdict
+    line: Line | None
+    latency_ms: int
+    fail_reason: str | None = None
+
+    @property
+    def failed_open(self) -> bool:
+        return self.fail_reason is not None
+
+
+def _validate(verdict: Verdict, text: str) -> tuple[Line | None, str | None]:
+    """Return the copy line for a flagged verdict, or a reason it is unusable."""
+    if not verdict.flagged:
+        return None, None
+    if not verdict.span or verdict.span not in text:
+        return None, "span_not_in_text"
+    line = LINES.get(verdict.line_id or "")
+    if line is None:
+        return None, "unknown_line"
+    if verdict.route is None or line.route != verdict.route:
+        return None, "route_line_mismatch"
+    if not 0.0 <= verdict.confidence <= 1.0:
+        return None, "confidence_out_of_range"
+    return line, None
+
+
+async def run_check(classifier: Classifier, text: str, budget_s: float) -> CheckResult:
+    started = time.perf_counter()
+
+    def elapsed() -> int:
+        return round((time.perf_counter() - started) * 1000)
+
+    try:
+        verdict = await asyncio.wait_for(classifier.check(text), timeout=budget_s)
+    except TimeoutError:
+        return CheckResult(Verdict.clean(), None, elapsed(), "timeout")
+    except Exception as exc:  # noqa: BLE001 - any classifier failure fails open.
+        # Never log the message text: only the exception type.
+        log.warning("classifier error: %s", type(exc).__name__)
+        return CheckResult(Verdict.clean(), None, elapsed(), "error")
+
+    line, reason = _validate(verdict, text)
+    if reason:
+        return CheckResult(Verdict.clean(), None, elapsed(), reason)
+    return CheckResult(verdict, line, elapsed())
+
+
+def decide_outcome(
+    result: CheckResult,
+    *,
+    threshold: float,
+    moderated: bool,
+    assist_on: bool,
+    revision: bool,
+) -> Outcome:
+    """What happens to one check. Only SHOWN puts a card on the author's phone."""
+    if result.failed_open:
+        return Outcome.FAILED_OPEN
+    if not result.verdict.flagged:
+        return Outcome.NO_FLAG
+    if result.verdict.confidence < threshold:
+        return Outcome.BELOW_THRESHOLD
+    if revision:
+        return Outcome.SUPPRESSED_REVISION  # One message must not nag twice.
+    if not moderated:
+        return Outcome.SUPPRESSED_UNMODERATED
+    if not assist_on:
+        return Outcome.SUPPRESSED_ASSIST_OFF
+    return Outcome.SHOWN
