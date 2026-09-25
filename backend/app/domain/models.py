@@ -60,6 +60,8 @@ class PersonalFigures:
 
     posted: int = 0
     flagged: int = 0  # Times the tool spoke, or would have spoken.
+    flagged_person: int = 0
+    flagged_argument: int = 0
     send_as_is: int = 0
     revised: int = 0
     dont_send: int = 0

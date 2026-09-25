@@ -5,7 +5,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.api.deps import History, Manager, Topics, http_error
 from app.auth.staff import require_staff
 from app.domain.models import TopicSnapshot
-from app.runtime import views
 from app.runtime.manager import SessionError
 from app.schemas.api import (
     AssistRequest,
@@ -59,10 +58,7 @@ async def delete_topic(topic_id: int, topics: Topics) -> None:
 
 @router.get("/sessions")
 def list_sessions(manager: Manager) -> list[ConsoleState]:
-    return [
-        views.console_state(s, manager.reveal(s.id), manager.debug_feed(s.id))
-        for s in manager.list_sessions()
-    ]
+    return [manager.console_state(s) for s in manager.list_sessions()]
 
 
 @router.post("/sessions", status_code=status.HTTP_201_CREATED)
@@ -77,7 +73,7 @@ def get_session(session_id: str, manager: Manager) -> ConsoleState:
         session = manager.get(session_id)
     except SessionError as e:
         raise http_error(e) from None
-    return views.console_state(session, manager.reveal(session.id), manager.debug_feed(session.id))
+    return manager.console_state(session)
 
 
 @router.post("/sessions/{session_id}/start")
@@ -103,7 +99,7 @@ async def start_session(
         )
     except SessionError as e:
         raise http_error(e) from None
-    return views.console_state(session, manager.reveal(session.id), manager.debug_feed(session.id))
+    return manager.console_state(session)
 
 
 @router.post("/sessions/{session_id}/assist", status_code=status.HTTP_204_NO_CONTENT)

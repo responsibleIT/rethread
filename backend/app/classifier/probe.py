@@ -66,7 +66,7 @@ async def main(runs: int) -> int:
     try:
         settings = Settings(classifier_backend="litellm")
     except ValidationError:
-        print("Set RETHREAD_PROXY_KEY (in the environment or backend/.env) to probe the proxy.")
+        print("Set RETHREAD_PROXY_KEY in .env at the project root to probe the proxy.")
         return 2
     print(f"proxy   {settings.llm_api_base}")
     print(f"model   {settings.llm_model}")

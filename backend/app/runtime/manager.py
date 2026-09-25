@@ -13,7 +13,7 @@ import string
 from dataclasses import asdict
 from datetime import timedelta
 
-from app.classifier.base import Classifier
+from app.classifier.base import Classifier, Route
 from app.classifier.copy_set import COPY_HASH, COPY_VERSION
 from app.config import Settings
 from app.db.recorder import PooledReveal, Recorder
@@ -44,11 +44,13 @@ from app.schemas.events import (
     BudgetUpdated,
     CardShown,
     ClockTick,
+    ConsoleState,
     DebugCheckAdded,
     DebugCheckView,
     ErrorEvent,
     MessagePosted,
     PresenceUpdated,
+    RoundDefaults,
     RoundEnded,
     TypingUpdated,
 )
@@ -177,9 +179,9 @@ class SessionManager:
         topic: TopicSnapshot,
         *,
         pairs: int | None,
-        char_cap: int,
-        messages_per_person: int,
-        round_seconds: int,
+        char_cap: int | None = None,
+        messages_per_person: int | None = None,
+        round_seconds: int | None = None,
     ) -> Session:
         session = self.get(session_id)
         if session.phase != Phase.LOBBY:
@@ -191,6 +193,10 @@ class SessionManager:
                 f"At least {MIN_HEADCOUNT} people are needed: two rooms of {MIN_ROOM_SIZE}",
             )
         pairs = min(pairs or propose_pairs(headcount), max_pairs(headcount))
+        # Anything the facilitator left out comes from the DEFAULT_* settings.
+        char_cap = char_cap or self.settings.default_char_cap
+        messages_per_person = messages_per_person or self.settings.default_messages_per_person
+        round_seconds = round_seconds or round(self.settings.default_round_minutes * 60)
 
         # Labels are shuffled so that "Room A" says nothing about condition.
         labels = list(string.ascii_uppercase[: pairs * 2])
@@ -343,6 +349,10 @@ class SessionManager:
             if outcome in WANTED_TO_SPEAK:
                 participant.flags_this_round += 1
                 participant.figures.flagged += 1
+                if result.verdict.route == Route.PERSON:
+                    participant.figures.flagged_person += 1
+                else:
+                    participant.figures.flagged_argument += 1
                 row.flag_position = participant.flags_this_round
 
             if session.phase != Phase.ROUND:
@@ -639,11 +649,26 @@ class SessionManager:
             participant.id, views.room_state(session, participant, self.settings)
         )
 
+    def console_state(self, session: Session) -> ConsoleState:
+        """The facilitator's snapshot of a session. Every console view is built here."""
+        return views.console_state(
+            session,
+            self._reveals.get(session.id),
+            self.round_defaults(),
+            self.debug_feed(session.id),
+        )
+
+    def round_defaults(self) -> RoundDefaults:
+        s = self.settings
+        return RoundDefaults(
+            round_minutes=s.default_round_minutes,
+            char_cap=s.default_char_cap,
+            messages_per_person=s.default_messages_per_person,
+        )
+
     async def _push_overview(self, session: Session) -> None:
         reveal = self._reveals.get(session.id)
-        await self.hub.to_facilitators(
-            session.id, views.console_state(session, reveal, self.debug_feed(session.id))
-        )
+        await self.hub.to_facilitators(session.id, self.console_state(session))
         await self.hub.to_screens(session.id, views.screen_state(session, reveal))
 
     async def _run_clock(self, session: Session) -> None:

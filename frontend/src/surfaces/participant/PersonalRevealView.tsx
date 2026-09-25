@@ -12,6 +12,7 @@ export function PersonalRevealView({ reveal }: { reveal: PersonalReveal }) {
       {reveal.moderated ? (
         <>
           <p className="big">The tool spoke to you {times(reveal.flagged)}.</p>
+          <RouteSplit reveal={reveal} />
           {reveal.flagged > 0 && (
             <ul>
               <li>You sent it as is {times(reveal.send_as_is)}.</li>
@@ -24,6 +25,7 @@ export function PersonalRevealView({ reveal }: { reveal: PersonalReveal }) {
       ) : (
         <>
           <p className="big">The tool would have spoken to you {times(reveal.flagged)}.</p>
+          <RouteSplit reveal={reveal} />
           <p className="muted">
             In your group it read every message but stayed silent. In other groups, it spoke.
           </p>
@@ -31,5 +33,15 @@ export function PersonalRevealView({ reveal }: { reveal: PersonalReveal }) {
       )}
       <p className="muted">These numbers are yours alone. They are shown only on this phone.</p>
     </main>
+  )
+}
+
+/** Person or argument: the one call the tool makes. Never the name of a move. */
+function RouteSplit({ reveal }: { reveal: PersonalReveal }) {
+  if (reveal.flagged === 0) return null
+  return (
+    <p>
+      {reveal.flagged_person} about the person, {reveal.flagged_argument} about the argument.
+    </p>
   )
 }

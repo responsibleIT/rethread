@@ -45,9 +45,10 @@ class SessionCreated(BaseModel):
 class StartRequest(BaseModel):
     topic_id: int
     pairs: int | None = Field(default=None, ge=1, description="Omit to use the proposal.")
-    char_cap: int = Field(default=240, ge=40, le=2000)
-    messages_per_person: int = Field(default=8, ge=1, le=100)
-    round_seconds: int = Field(default=12 * 60, ge=30, le=60 * 60)
+    # Omitted values fall back to the DEFAULT_* settings on the server.
+    char_cap: int | None = Field(default=None, ge=40, le=2000)
+    messages_per_person: int | None = Field(default=None, ge=1, le=100)
+    round_seconds: int | None = Field(default=None, ge=30, le=60 * 60)
 
 
 class AssistRequest(BaseModel):

@@ -9,6 +9,7 @@ from datetime import datetime
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.classifier.base import Route
 from app.db.tables import (
     DecisionLogRow,
     SessionRecord,
@@ -23,6 +24,8 @@ class ConditionTotals:
     messages: int = 0
     checks: int = 0
     wanted_to_speak: int = 0
+    wanted_person: int = 0  # Of those, aimed at the person...
+    wanted_argument: int = 0  # ...and at the argument.
     shown: int = 0
     send_as_is: int = 0
     revised: int = 0
@@ -90,12 +93,15 @@ class Recorder:
             return func.coalesce(func.sum(case((condition, 1), else_=0)), 0)
 
         shown = r.outcome == Outcome.SHOWN
+        wanted = r.outcome.in_(list(WANTED_TO_SPEAK))
         stmt = (
             select(
                 r.condition,
                 count_if(r.posted.is_(True)),
                 func.count(),
-                count_if(r.outcome.in_(list(WANTED_TO_SPEAK))),
+                count_if(wanted),
+                count_if(wanted & (r.route == Route.PERSON)),
+                count_if(wanted & (r.route == Route.ARGUMENT)),
                 count_if(shown),
                 count_if(shown & (r.author_action == AuthorAction.SEND_AS_IS)),
                 count_if(shown & (r.author_action == AuthorAction.REVISE)),

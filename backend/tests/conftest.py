@@ -19,6 +19,7 @@ def isolated_environment(monkeypatch, request):
     """
     if request.node.get_closest_marker("live"):
         return
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
     for name, field in Settings.model_fields.items():
         monkeypatch.delenv(name.upper(), raising=False)
         for alias in getattr(field.validation_alias, "choices", []):

@@ -6,6 +6,8 @@ type Row = { label: string; value: (t: ConditionTotals) => number; moderatedOnly
 const ROWS: Row[] = [
   { label: 'Messages sent', value: (t) => t.messages },
   { label: 'Times the tool wanted to say something', value: (t) => t.wanted_to_speak },
+  { label: '…aimed at the person', value: (t) => t.wanted_person },
+  { label: '…aimed at the argument', value: (t) => t.wanted_argument },
   { label: 'Cards shown', value: (t) => t.shown, moderatedOnly: true },
   { label: '…then sent as is', value: (t) => t.send_as_is, moderatedOnly: true },
   { label: '…then revised', value: (t) => t.revised, moderatedOnly: true },

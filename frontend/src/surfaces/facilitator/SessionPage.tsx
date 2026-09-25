@@ -152,6 +152,7 @@ function LobbyStart({ state, onError }: { state: ConsoleState; onError: (e: stri
       proposedPairs={state.proposed_pairs}
       maxPairs={state.max_pairs}
       minHeadcount={state.min_headcount}
+      defaults={state.round_defaults}
       onStart={(body) => api.start(state.session_id, body).then(() => undefined).catch((e: Error) => onError(e.message))}
     />
   )

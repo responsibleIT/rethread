@@ -52,6 +52,8 @@ class PersonalReveal(BaseModel):
     moderated: bool
     posted: int
     flagged: int
+    flagged_person: int
+    flagged_argument: int
     send_as_is: int
     revised: int
     dont_send: int
@@ -62,6 +64,8 @@ class ConditionTotalsView(BaseModel):
     messages: int
     checks: int
     wanted_to_speak: int
+    wanted_person: int
+    wanted_argument: int
     shown: int
     send_as_is: int
     revised: int
@@ -187,6 +191,14 @@ class ErrorEvent(BaseModel):
     detail: str
 
 
+class RoundDefaults(BaseModel):
+    """What the start form opens with. From the DEFAULT_* settings; editable per session."""
+
+    round_minutes: float
+    char_cap: int
+    messages_per_person: int
+
+
 class ConsoleState(BaseModel):
     """Facilitator console snapshot."""
 
@@ -203,6 +215,7 @@ class ConsoleState(BaseModel):
     assist_on: bool
     rooms: list[RoomCount]
     reveal: PooledRevealView | None
+    round_defaults: RoundDefaults
     debug_checks: list[DebugCheckView] | None = Field(
         default=None, description="Only with DEBUG_CONSOLE on; newest first."
     )

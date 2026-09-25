@@ -3,9 +3,11 @@
 import json
 from contextlib import ExitStack
 
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from app.domain.models import Condition
+from app.main import create_app
 
 FLAGGED = "You're an idiot if you believe that"
 CLEAN = "Congestion charges worked in Stockholm."
@@ -135,6 +137,8 @@ def _run_full_round(stack, client, staff_headers, settings):
         "moderated": True,
         "posted": 2,
         "flagged": 3,
+        "flagged_person": 3,
+        "flagged_argument": 0,
         "send_as_is": 1,
         "revised": 1,
         "dont_send": 0,
@@ -150,6 +154,8 @@ def _run_full_round(stack, client, staff_headers, settings):
     assert reveal["moderated"]["shown"] == 3
     assert reveal["moderated"]["dropped"] == 1
     assert reveal["unmoderated"]["wanted_to_speak"] == 1
+    assert (reveal["moderated"]["wanted_person"], reveal["moderated"]["wanted_argument"]) == (3, 0)
+    assert reveal["unmoderated"]["wanted_person"] == 1
 
     # The decision log holds no text and nothing about who.
     engine = create_engine(settings.database_url.replace("+aiosqlite", ""))
@@ -230,3 +236,56 @@ def test_a_sub_threshold_flag_shows_no_card(client, staff_headers):
         while frame["type"] in ("clock_tick", "typing_updated"):
             frame = json.loads(ws.receive_text())
         assert frame["type"] == "message_posted"
+
+
+def test_the_reveal_splits_flags_by_route(client, staff_headers):
+    topic, session, tokens = setup_session(client, staff_headers, people=4)
+    with ExitStack() as stack:
+        sockets = {t: connect(stack, client, t)[0] for t in tokens}
+        client.post(
+            f"/api/staff/sessions/{session['id']}/start",
+            json={"topic_id": topic["id"]},
+            headers=staff_headers,
+        )
+        for ws in sockets.values():
+            receive(ws, "room_state")
+        author = split_by_condition(client, session["id"], tokens)[Condition.MODERATED][0]
+        ws = sockets[author]
+        for client_id, text in (("p", FLAGGED), ("a", "Either we ban cars or the city dies.")):
+            ws.send_text(json.dumps({"type": "send_message", "client_id": client_id, "text": text}))
+            receive(ws, "card")
+            ws.send_text(json.dumps({"type": "card_decision", "action": "send_as_is"}))
+            receive(ws, "message_posted")
+
+        client.post(f"/api/staff/sessions/{session['id']}/end", headers=staff_headers)
+        personal = receive(ws, "round_ended")["reveal"]
+        assert (personal["flagged_person"], personal["flagged_argument"]) == (1, 1)
+        pooled = client.get(f"/api/staff/sessions/{session['id']}", headers=staff_headers).json()
+        moderated = pooled["reveal"]["moderated"]
+        assert (moderated["wanted_person"], moderated["wanted_argument"]) == (1, 1)
+
+
+def test_round_defaults_come_from_the_settings(settings, staff_headers):
+    settings = settings.model_copy(
+        update={
+            "default_round_minutes": 6,
+            "default_char_cap": 300,
+            "default_messages_per_person": 5,
+        }
+    )
+    with TestClient(create_app(settings)) as client:
+        topic, session, _ = setup_session(client, staff_headers, people=4)
+        lobby = client.get(f"/api/staff/sessions/{session['id']}", headers=staff_headers).json()
+        assert lobby["round_defaults"] == {
+            "round_minutes": 6,
+            "char_cap": 300,
+            "messages_per_person": 5,
+        }
+        # A start that leaves them out gets the defaults; anything given still wins.
+        client.post(
+            f"/api/staff/sessions/{session['id']}/start",
+            json={"topic_id": topic["id"], "char_cap": 200},
+            headers=staff_headers,
+        )
+        live = client.app.state.manager.get(session["id"]).settings
+        assert (live.round_seconds, live.char_cap, live.messages_per_person) == (360, 200, 5)

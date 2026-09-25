@@ -98,11 +98,7 @@ async def facilitator_socket(ws: WebSocket, session_id: str) -> None:
 
     manager.hub.attach_facilitator(session.id, ws)
     try:
-        await ws.send_text(
-            views.console_state(
-                session, manager.reveal(session.id), manager.debug_feed(session.id)
-            ).model_dump_json()
-        )
+        await ws.send_text(manager.console_state(session).model_dump_json())
         while True:
             await ws.receive_text()  # Ignored; keeps the socket open.
     except WebSocketDisconnect:

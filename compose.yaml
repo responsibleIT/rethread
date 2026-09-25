@@ -26,6 +26,10 @@ services:
       # Frozen before the day; shown in the console, never editable there.
       THRESHOLD:
       LATENCY_BUDGET_S:
+      # What the start form opens with; editable per session.
+      DEFAULT_ROUND_MINUTES:
+      DEFAULT_CHAR_CAP:
+      DEFAULT_MESSAGES_PER_PERSON:
       # Testing only: message text in the console, every room moderated. Off unless set.
       DEBUG_CONSOLE:
       DEBUG_ALL_MODERATED:

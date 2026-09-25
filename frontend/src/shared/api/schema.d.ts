@@ -230,6 +230,10 @@ export interface components {
             checks: number;
             /** Wanted To Speak */
             wanted_to_speak: number;
+            /** Wanted Person */
+            wanted_person: number;
+            /** Wanted Argument */
+            wanted_argument: number;
             /** Shown */
             shown: number;
             /** Send As Is */
@@ -282,6 +286,7 @@ export interface components {
             /** Rooms */
             rooms: components["schemas"]["RoomCount"][];
             reveal: components["schemas"]["PooledRevealView"] | null;
+            round_defaults: components["schemas"]["RoundDefaults"];
             /**
              * Debug Checks
              * @description Only with DEBUG_CONSOLE on; newest first.
@@ -423,6 +428,18 @@ export interface components {
             /** Messages */
             messages: components["schemas"]["StoredMessageView"][];
         };
+        /**
+         * RoundDefaults
+         * @description What the start form opens with. From the DEFAULT_* settings; editable per session.
+         */
+        RoundDefaults: {
+            /** Round Minutes */
+            round_minutes: number;
+            /** Char Cap */
+            char_cap: number;
+            /** Messages Per Person */
+            messages_per_person: number;
+        };
         /** SessionCreated */
         SessionCreated: {
             /** Id */
@@ -512,21 +529,12 @@ export interface components {
              * @description Omit to use the proposal.
              */
             pairs?: number | null;
-            /**
-             * Char Cap
-             * @default 240
-             */
-            char_cap: number;
-            /**
-             * Messages Per Person
-             * @default 8
-             */
-            messages_per_person: number;
-            /**
-             * Round Seconds
-             * @default 720
-             */
-            round_seconds: number;
+            /** Char Cap */
+            char_cap?: number | null;
+            /** Messages Per Person */
+            messages_per_person?: number | null;
+            /** Round Seconds */
+            round_seconds?: number | null;
         };
         /** StoredMessageView */
         StoredMessageView: {
@@ -784,6 +792,10 @@ export interface components {
             posted: number;
             /** Flagged */
             flagged: number;
+            /** Flagged Person */
+            flagged_person: number;
+            /** Flagged Argument */
+            flagged_argument: number;
             /** Send As Is */
             send_as_is: number;
             /** Revised */

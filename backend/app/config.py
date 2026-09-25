@@ -5,6 +5,7 @@ here, before the day. Settings the facilitator may change per session live on th
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
@@ -12,9 +13,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ClassifierBackend = Literal["scripted", "rule_based", "litellm"]
 
+# One settings file for everything: .env at the repository root, next to compose.yaml. Docker
+# reads it through compose; the backend run directly reads it here, wherever it is started from.
+# Real environment variables always win over the file.
+ROOT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
+    model_config = SettingsConfigDict(env_file=ROOT_ENV_FILE, extra="ignore", populate_by_name=True)
 
     database_url: str = "sqlite+aiosqlite:///./rethread.db"
 
@@ -41,6 +47,11 @@ class Settings(BaseSettings):
     # Storage mode. Both default to false: an unset variable keeps nothing.
     store_participants: bool = False
     store_messages: bool = False
+
+    # Per-round defaults. The facilitator can still change each one on the start form.
+    default_round_minutes: float = Field(default=12, gt=0, le=60)
+    default_char_cap: int = Field(default=240, ge=40, le=2000)
+    default_messages_per_person: int = Field(default=8, ge=1, le=100)
 
     # Testing switches. Both break rules on purpose and must stay off in real sessions:
     # DEBUG_CONSOLE shows message text and classifier results in the facilitator console;

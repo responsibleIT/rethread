@@ -29,6 +29,7 @@ from app.schemas.events import (
     PooledRevealView,
     RoomCount,
     RoomState,
+    RoundDefaults,
     ScreenState,
     TopicView,
 )
@@ -76,6 +77,8 @@ def personal_reveal(session: Session, participant: Participant) -> PersonalRevea
         moderated=room is not None and room.condition == Condition.MODERATED,
         posted=f.posted,
         flagged=f.flagged,
+        flagged_person=f.flagged_person,
+        flagged_argument=f.flagged_argument,
         send_as_is=f.send_as_is,
         revised=f.revised,
         dont_send=f.dont_send,
@@ -119,6 +122,7 @@ def room_state(session: Session, participant: Participant, settings: Settings) -
 def console_state(
     session: Session,
     reveal: PooledReveal | None,
+    defaults: RoundDefaults,
     debug_checks: list[DebugCheckView] | None = None,
 ) -> ConsoleState:
     # Rooms are listed by label only: size and message count, never condition or flags.
@@ -139,6 +143,7 @@ def console_state(
             for r in rooms
         ],
         reveal=pooled_view(reveal),
+        round_defaults=defaults,
         debug_checks=debug_checks,
     )
 

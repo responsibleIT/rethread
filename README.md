@@ -30,10 +30,10 @@ Surfaces do not import from each other. Anything shared lives in `src/shared/`.
 ## Running locally
 
 ```sh
+cp .env.example .env                        # One settings file, at the root
 docker compose up -d db                     # Postgres
 
 cd backend
-cp .env.example .env
 uv sync
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload        # http://localhost:8000
@@ -90,9 +90,9 @@ One environment variable, `CLASSIFIER_BACKEND` (or `RETHREAD_BACKEND`):
 | `scripted` | Flags only planted phrases. Deterministic, for rehearsals and demos. |
 | `litellm` | The model, through the HvA proxy. Needs `RETHREAD_PROXY_KEY`. |
 
-For `litellm`, put the key in `.env` (next to `compose.yaml` for Docker, or in `backend/` when
-running directly), never in code or a committed file. `LLM_MODEL`, `LLM_API_BASE` and
-`LLM_JSON_MODE` are optional; see `backend/.env.example`. The app refuses to start on `litellm`
+For `litellm`, put the key in `.env` at the project root, never in code or a committed file.
+That one file is read both by Docker and by the backend run directly. `LLM_MODEL`,
+`LLM_API_BASE`, `LLM_TEMPERATURE` and `LLM_JSON_MODE` are optional; see `.env.example`. The app refuses to start on `litellm`
 without a key, rather than failing open on every message. Per message, anything that goes
 wrong (timeout, proxy error, output off the contract) fails open and the reason is recorded.
 

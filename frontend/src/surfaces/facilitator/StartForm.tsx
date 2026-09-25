@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { StartRequest, Topic } from '../../shared/api/types'
+import type { ConsoleState, StartRequest, Topic } from '../../shared/api/types'
 
 type Props = {
   topics: Topic[]
@@ -7,16 +7,18 @@ type Props = {
   proposedPairs: number
   maxPairs: number
   minHeadcount: number
+  /** From the server's DEFAULT_* settings; the facilitator can change each one here. */
+  defaults: ConsoleState['round_defaults']
   onStart: (body: StartRequest) => Promise<void>
 }
 
 /** The settings a facilitator may change per session. Threshold and model are not here. */
-export function StartForm({ topics, headcount, proposedPairs, maxPairs, minHeadcount, onStart }: Props) {
+export function StartForm({ topics, headcount, proposedPairs, maxPairs, minHeadcount, defaults, onStart }: Props) {
   const [topicId, setTopicId] = useState(topics[0]?.id ?? 0)
   const [pairs, setPairs] = useState<number | null>(null) // null: follow the proposal.
-  const [charCap, setCharCap] = useState(240)
-  const [messages, setMessages] = useState(8)
-  const [minutes, setMinutes] = useState(12)
+  const [charCap, setCharCap] = useState(defaults.char_cap)
+  const [messages, setMessages] = useState(defaults.messages_per_person)
+  const [minutes, setMinutes] = useState(defaults.round_minutes)
   const [busy, setBusy] = useState(false)
 
   // Never more pairs than the headcount allows: every room keeps at least two people.
@@ -36,7 +38,7 @@ export function StartForm({ topics, headcount, proposedPairs, maxPairs, minHeadc
           pairs: effectivePairs,
           char_cap: charCap,
           messages_per_person: messages,
-          round_seconds: minutes * 60,
+          round_seconds: Math.round(minutes * 60),
         })
         setBusy(false)
       }}
@@ -67,7 +69,7 @@ export function StartForm({ topics, headcount, proposedPairs, maxPairs, minHeadc
         </label>
         <label>
           Round length (min)
-          <input type="number" min={1} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
+          <input type="number" min={0.5} step={0.5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
         </label>
       </div>
       {enough && (
