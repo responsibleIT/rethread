@@ -5,6 +5,7 @@ import type { ConsoleEvent, ConsoleState, Topic } from '../../shared/api/types'
 import { formatClock, joinUrl } from '../../shared/format'
 import { useSocket } from '../../shared/socket/useSocket'
 import { ConnectionBanner } from '../../shared/ui/ConnectionBanner'
+import { CopyLink } from '../../shared/ui/CopyLink'
 import { PooledRevealTable } from '../../shared/ui/PooledRevealTable'
 import { DebugChecks } from './DebugChecks'
 import { FrozenConfigPanel } from './FrozenConfigPanel'
@@ -52,6 +53,7 @@ export function SessionPage() {
         <div className="grid">
           <section className="panel join">
             <QRCodeSVG value={joinUrl(state.join_code)} size={180} />
+            <CopyLink url={joinUrl(state.join_code)} />
             <p>
               <strong>{state.headcount}</strong> in the lobby
             </p>
@@ -152,6 +154,7 @@ function LobbyStart({ state, onError }: { state: ConsoleState; onError: (e: stri
       topics={topics}
       headcount={state.headcount}
       proposedRooms={state.proposed_rooms}
+      minRooms={state.min_rooms}
       maxRooms={state.max_rooms}
       minHeadcount={state.min_headcount}
       defaults={state.round_defaults}
@@ -172,7 +175,7 @@ function JoinQrOverlay({ code, onClose }: { code: string; onClose: () => void })
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <QRCodeSVG value={joinUrl(code)} size={320} />
         <p className="qr-code">{code}</p>
-        <p className="muted">{joinUrl(code)}</p>
+        <CopyLink url={joinUrl(code)} />
         <p className="muted">They will be seated in the room with the fewest people.</p>
         <button onClick={onClose}>Close</button>
       </div>

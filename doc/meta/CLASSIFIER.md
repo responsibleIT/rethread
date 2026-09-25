@@ -226,6 +226,19 @@ which makes the person route partly a civility check, and banter about public fi
 it off. The harness case `insult-answers-nothing` records that expectation. On everything
 else, the harness and the standalone set gave the same results as v6.
 
+**v8 (2026-09-25).** Found in testing: "if ai is added then errors can increase, if errors
+increase then ai is good" failed open as `unparseable` after 4.1 s. On a message that fits no
+category neatly (a non sequitur), the model reasoned out loud before the JSON, ran into the
+200 token limit and was cut off mid-object. JSON mode is not enforced for Claude through the
+proxy, and the proxy refuses an assistant prefill for this model. Two changes: OUTPUT now says
+the reply starts with { and holds no reasoning, with uncertainty expressed through the
+confidence number; and the parser takes the last complete JSON object if prose still comes
+first (a reply cut off before its object closes still fails open). Replayed with its context,
+the message now parses every time in about 1 s; the harness stayed at 16 of 16. The verdict
+itself is borderline: alone it is flagged as false cause (`arg_doing_the_work`, 0.72), after
+a serious point or in a joking thread it comes back clean. Non sequitur is not a move in the
+taxonomy; watch how often it comes up.
+
 ### Arm B's writer
 
 Arm B's explanation and rewrite come from a second, separate model call
@@ -255,6 +268,30 @@ unchanged or over the cap; the card then shows the explanation without a rewrite
 row records `suggestion_status`: offered, declined or withheld. On the test session's messages
 it declined to rewrite "men are weak" and "old people are stupid" and still offered rewrites
 for an ad hominem, a false dilemma and an unsupported claim about cyclists.
+
+**Writer v3 (2026-09-25): who said what.** Found in testing: after the author's own "cats
+are dumb", their "you are a dumbass" was rewritten as "I don't think that's right, can you
+explain why you think cats are dumb?", answering the author's own words as if someone else had
+said them. The writer now receives the author's name and sees their earlier lines marked
+"(the author, earlier)", and `coach_v3.txt` adds WHO SAID WHAT: never treat the author's lines
+as someone else's, never invent anyone's position, never answer an imagined point, and offer
+no rewrite for a put-down with no point to answer. It also says a rewrite may only remove,
+soften, narrow or turn into a question what the author wrote, never add an argument, reason,
+example or claim, because the rewrite is sent in the author's name. On seven test messages
+the reported case, its mirror (someone else had said it) and a bare insult about a minister's
+record are now declined; the false dilemma and the unsupported claim are rewritten by
+narrowing only. One rewrite of an ad hominem still added a concession and a line about
+teachers. The code check catches added evidence words, not added arguments in plain words, so
+reading the offered rewrites stays part of every test.
+
+**Writer v4 (2026-09-26): an inner voice.** Arm B's card became a thought bubble, so the
+explanation is now written as the author's own passing thought, in the first person ("Hmm,
+I'm setting this up as only two choices…"), never addressing them as "you". The rewrite was
+already in the author's voice. The fallibility line on the card became "Just a passing
+thought. It could be wrong", and a small "a thought from the tool" tag stays on the bubble so
+the authorship is not hidden. **Reverted the same day:** the first-person voice read strangely
+in testing, so the writer is back on v3 ("you"), inside the same bubble, with "You could say"
+and "Just a thought. It could be wrong."
 
 **Latency, measured 2026-09-25 through the proxy:** Arm A's check took about 1.1 s. Arm B's
 took 3.0 to 3.6 s in total: the same 1.1 s check plus about 2 s for the writer (Sonnet 4.6,
@@ -434,3 +471,16 @@ means for anything already recorded.
   accident.
 - **Per-type accuracy does not support naming a type anywhere public.** The type is for the
   disagree panel and the debrief, and nowhere else.
+- **The author's own earlier messages make the model lenient.** Context is the room's last
+  messages whoever wrote them, and when an author builds on their own earlier claims the model
+  tends to excuse the next one. "Ai will solve all the problems in the world" is flagged as an
+  unsupported claim alone (0.82) and after other people's messages, but comes back clean after
+  the author's own "AI is a blessing". Leaving the author's own lines out of the context fixed
+  it without breaking any harness case (17 of 18 right against 16 of 18); that was considered
+  and declined on 2026-09-25, so the case stays in the harness as a known gap.
+- **Non sequitur is not in the taxonomy.** A conclusion that simply does not follow ("if errors
+  increase then ai is good") is flagged alone only by stretching false cause, and comes back
+  clean in context. Also kept in the harness as a known gap.
+
+The harness reports known gaps on their own line ("known gaps closed 0/2"), so they do not
+look like new breaks and a version that closes one shows up at once.

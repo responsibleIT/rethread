@@ -97,9 +97,9 @@ When the facilitator judges the room is full, they press Start. This closes the 
 does three things at once:
 
 1. Counts who is present.
-2. Opens the rooms the facilitator set on the start form: a number proposed at about five
-   people per room, never fewer than two per room, each with the arm the facilitator chose
-   for it (alternating A and B unless changed).
+2. Opens the rooms the facilitator set on the start form: at most five and at least two people
+   per room, proposed as the fewest rooms that allow it (eight people make two rooms of four),
+   each with the arm the facilitator chose for it (alternating A and B unless changed).
 3. Shuffles people and deals them round-robin into those rooms, so sizes differ by at most one.
 
 Participants choose nothing: not the topic, not the group, not the arm. The facilitator chose
@@ -181,8 +181,11 @@ Buttons: *Send as is*, *Revise*, *Don't send*. The question stays in view while 
 rewrites, because the defect is a form rather than a stance, so the system can point at
 structure without taking a side on content.
 
-**In Arm B** the card explains, in the model's own words, why the message was flagged, says
-plainly that it may be wrong, and leads with a rewritten version as the default choice.
+**In Arm B** the card is a thought bubble floating above the author's own message: the model's
+explanation, speaking to the author ("You're calling a whole group stupid; that might just
+shut people down"), then a rewritten version ("You could say…") as the default choice, and
+"Just a thought. It could be wrong." A small tag on the bubble says the thought comes from the
+tool.
 Buttons: *Use this version* (first), *Send as is*, *Rewrite it myself*, *Don't send*. This includes the person route. Arm B authors a
 sentence for the author on purpose: the whole argument for Arm A is that a system which
 writes your sentence has taken something from you, and Arm B does exactly that so the room
@@ -318,7 +321,7 @@ The system is configured rather than rebuilt. Everything below is a setting with
 | Parameter | Default | Note |
 |---|---|---|
 | Topic | chosen at Start | Picked on the fly, so the second session can respond to how the first one went. Frozen onto the session once chosen, so later edits to the library never rewrite what people actually read. |
-| Rooms and their arms | proposed from headcount, A and B alternating | The app proposes about five per room; the facilitator can change the number (never below two per room) and each room's arm. |
+| Rooms and their arms | the fewest rooms of at most five, A and B alternating | The facilitator can change the number within two to five people per room, and each room's arm. |
 | Character cap | 240 | Forces the claim without the qualification. |
 | Messages per person | 8 | Makes people choose which point to make, and caps the loudest person in the room. |
 | Round length | 12 minutes | Compresses the endgame, where the sharpest exchanges happen. |

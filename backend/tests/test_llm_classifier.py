@@ -170,3 +170,14 @@ async def test_caching_can_be_switched_off(monkeypatch):
     )
     await run_check(plain, MESSAGE, budget_s=1.0)
     assert isinstance(calls[0]["messages"][0]["content"], str)
+
+
+async def test_reasoning_before_the_json_is_tolerated(monkeypatch):
+    prose = "The message makes a causal claim that does not follow.\n\n" + json.dumps(GOOD)
+    model_replies(monkeypatch, prose)
+    assert (await check()).fail_reason is None
+
+
+async def test_a_reply_cut_off_mid_json_fails_open(monkeypatch):
+    model_replies(monkeypatch, 'Some reasoning first.\n\n{"fallacious": true, "target": "argu')
+    assert (await check()).fail_reason == "unparseable"

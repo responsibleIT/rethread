@@ -275,9 +275,14 @@ export interface components {
             headcount: number;
             /**
              * Proposed Rooms
-             * @description About five people per room.
+             * @description The fewest rooms of at most five people.
              */
             proposed_rooms: number;
+            /**
+             * Min Rooms
+             * @description Fewest rooms that keep every room at five or fewer.
+             */
+            min_rooms: number;
             /**
              * Max Rooms
              * @description Most rooms that keep every room at two or more.

@@ -12,6 +12,7 @@ v6: context excuses a message only when it changes its meaning, not when it repe
     flat claim about a group stays one when rude, repeated or unanswered.
 v7: answering a claim about someone outside the discussion (their record, work or position)
     by insulting that person is aimed at the person; one worked example, invented name.
+v8: the reply must start with { and hold no reasoning; uncertainty goes in the confidence.
 See doc/meta/CLASSIFIER.md section 3 for the reasons behind each version.
 """
 
@@ -20,7 +21,7 @@ from pathlib import Path
 
 from app.classifier.base import Thread
 
-PROMPT_VERSION = "v7"
+PROMPT_VERSION = "v8"
 
 SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.txt").read_text(
     encoding="utf-8"

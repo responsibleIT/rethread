@@ -30,6 +30,7 @@ SPAN_REASONS = {"span_not_in_text", "span_from_context"}
 FIELDS = [
     "n",
     "case",
+    "known_gap",
     "expect",
     "flagged",
     "target",
@@ -73,6 +74,7 @@ async def replay(settings: Settings, n: int, cases: list[dict]) -> list[dict]:
             {
                 "n": n,
                 "case": case["id"],
+                "known_gap": bool(case.get("known_gap")),
                 "expect": case["expect"],
                 "flagged": v.flagged,
                 "target": v.route.value if v.route else "",
@@ -91,8 +93,10 @@ async def replay(settings: Settings, n: int, cases: list[dict]) -> list[dict]:
 
 
 def summarise(rows: list[dict], n: int, budget: float) -> str:
-    mine = [r for r in rows if r["n"] == n]
-    lat = [r["latency_ms"] / 1000 for r in mine]
+    everything = [r for r in rows if r["n"] == n]
+    gaps = [r for r in everything if r["known_gap"]]
+    mine = [r for r in everything if not r["known_gap"]]
+    lat = [r["latency_ms"] / 1000 for r in everything]
     tokens = [r["prompt_tokens"] for r in mine if r["prompt_tokens"] != ""]
     should_be_clean = [r for r in mine if r["expect"] == "clean"]
     should_flag = [r for r in mine if r["expect"] != "clean"]
@@ -103,7 +107,8 @@ def summarise(rows: list[dict], n: int, budget: float) -> str:
         f"span rejected {sum(not r['span_valid'] for r in mine)} · "
         f"latency median {statistics.median(lat):.2f}s, slowest {max(lat):.2f}s, "
         f"over {budget}s: {sum(t > budget for t in lat)} · "
-        f"prompt tokens ~{round(statistics.mean(tokens)) if tokens else '?'}"
+        f"prompt tokens ~{round(statistics.mean(tokens)) if tokens else '?'} · "
+        f"known gaps closed {sum(r['correct'] for r in gaps)}/{len(gaps)}"
     )
 
 
@@ -122,7 +127,7 @@ async def main(ns: list[int], out: str | None, budget: float) -> int:
     for n in ns:
         rows += await replay(settings, n, cases)
     for r in rows:
-        mark = "ok" if r["correct"] else "--"
+        mark = "ok" if r["correct"] else ("gap" if r["known_gap"] else "--")
         detail = r["fail_reason"] or (
             f"{r['target']} {r['confidence']}" if r["flagged"] else "clean"
         )

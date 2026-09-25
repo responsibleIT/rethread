@@ -35,7 +35,7 @@ export function DebugChecks({ checks }: { checks: DebugCheck[] }) {
               <tr key={i} className={`outcome-${c.outcome}`}>
                 <td className="muted">{new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
                 <td>
-                  {c.room_label} ({c.condition === 'arm_b' ? 'B' : c.condition === 'arm_a' ? 'A' : c.condition}) · {c.pseudonym}
+                  Room {c.room_label} · {c.condition === 'arm_b' ? 'B' : c.condition === 'arm_a' ? 'A' : c.condition} · {c.pseudonym}
                   {c.check_number === 2 && <span className="muted"> (revision)</span>}
                 </td>
                 <td className="debug-text">

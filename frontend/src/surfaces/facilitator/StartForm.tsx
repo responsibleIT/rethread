@@ -5,6 +5,7 @@ type Props = {
   topics: Topic[]
   headcount: number
   proposedRooms: number
+  minRooms: number
   maxRooms: number
   minHeadcount: number
   /** From the server's DEFAULT_* settings; the facilitator can change each one here. */
@@ -16,7 +17,7 @@ type Props = {
 type Arm = 'arm_a' | 'arm_b'
 const alternate = (i: number): Arm => (i % 2 === 0 ? 'arm_a' : 'arm_b')
 
-export function StartForm({ topics, headcount, proposedRooms, maxRooms, minHeadcount, defaults, onStart }: Props) {
+export function StartForm({ topics, headcount, proposedRooms, minRooms, maxRooms, minHeadcount, defaults, onStart }: Props) {
   const [topicId, setTopicId] = useState(topics[0]?.id ?? 0)
   // Rooms follow the proposal until the facilitator sets a number; each room's arm is theirs
   // to choose, alternating A and B until they change one.
@@ -27,8 +28,10 @@ export function StartForm({ topics, headcount, proposedRooms, maxRooms, minHeadc
   const [minutes, setMinutes] = useState(defaults.round_minutes)
   const [busy, setBusy] = useState(false)
 
-  // Never more rooms than the headcount allows: every room keeps at least two people.
-  const rooms = Math.max(1, Math.min(roomCount ?? proposedRooms, maxRooms || 1))
+  // Every room keeps two to five people, so the number of rooms stays within these bounds.
+  const low = Math.max(1, minRooms)
+  const high = Math.max(low, maxRooms)
+  const rooms = Math.min(high, Math.max(low, roomCount ?? proposedRooms))
   const arms: Arm[] = Array.from({ length: rooms }, (_, i) => chosen[i] ?? alternate(i))
   const enough = headcount >= minHeadcount
   const roomSize = enough ? headcount / rooms : 0
@@ -63,8 +66,11 @@ export function StartForm({ topics, headcount, proposedRooms, maxRooms, minHeadc
       {topic?.notes && <p className="muted">Last time: {topic.notes}</p>}
       <div className="fields">
         <label>
-          Rooms <span className="muted">(proposed {proposedRooms}, at most {maxRooms || 1})</span>
-          <input type="number" min={1} max={maxRooms || 1} value={rooms} onChange={(e) => setRoomCount(Number(e.target.value))} />
+          Rooms{' '}
+          <span className="muted">
+            ({low === high ? `${low}` : `${low} to ${high}`}, so each has 2 to 5 people)
+          </span>
+          <input type="number" min={low} max={high} value={rooms} onChange={(e) => setRoomCount(Number(e.target.value))} />
         </label>
         <label>
           Character cap
@@ -88,8 +94,8 @@ export function StartForm({ topics, headcount, proposedRooms, maxRooms, minHeadc
           <ul>
             {arms.map((arm, i) => (
               <li key={i}>
-                <span>Room {String.fromCharCode(65 + i)}</span>
-                <span className="segmented" role="radiogroup" aria-label={`Room ${String.fromCharCode(65 + i)}`}>
+                <span>Room {i + 1}</span>
+                <span className="segmented" role="radiogroup" aria-label={`Room ${i + 1}`}>
                   {(['arm_a', 'arm_b'] as const).map((option) => (
                     <button
                       key={option}

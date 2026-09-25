@@ -52,22 +52,13 @@ export function Card({ card, charCap, onDecide, onContest }: Props) {
           />
         ) : (
           <>
+            {armB && mode === 'card' && (
+              <ThoughtBubble explanation={card.explanation ?? ''} suggestion={suggestion} />
+            )}
+
             {mode === 'card' && <MarkedText text={card.text} span={card.span} />}
 
-            {armB ? (
-              mode === 'card' && (
-                <div className="card-copy">
-                  {suggestion && (
-                    <div className="suggestion">
-                      <span className="muted">Suggested version</span>
-                      <p>{suggestion}</p>
-                    </div>
-                  )}
-                  <p>{card.explanation}</p>
-                  <p className="fallible">I may be wrong about this.</p>
-                </div>
-              )
-            ) : (
+            {armB ? null : (
               // Arm A. On the argument route the question stays in view while rewriting.
               (mode === 'card' || !person) && (
                 <div className="card-copy">
@@ -131,5 +122,29 @@ function MarkedText({ text, span }: { text: string; span: string }) {
       <mark>{span}</mark>
       {text.slice(at + span.length)}
     </blockquote>
+  )
+}
+
+/**
+ * Arm B's card: a thought bubble floating above the author's own message, speaking to them.
+ * A small tag keeps the authorship honest: the thought comes from the tool.
+ */
+function ThoughtBubble({ explanation, suggestion }: { explanation: string; suggestion: string | null }) {
+  return (
+    <div className="thought" aria-label="A thought from the tool">
+      <div className="thought-cloud">
+        <span className="thought-tag">a thought from the tool</span>
+        <p className="thought-text">{explanation}</p>
+        {suggestion && (
+          <p className="thought-suggestion">
+            <span className="muted">You could say:</span>
+            <br />“{suggestion}”
+          </p>
+        )}
+        <p className="thought-fallible">Just a thought. It could be wrong.</p>
+      </div>
+      <span className="thought-dot big" aria-hidden="true" />
+      <span className="thought-dot small" aria-hidden="true" />
+    </div>
   )
 }

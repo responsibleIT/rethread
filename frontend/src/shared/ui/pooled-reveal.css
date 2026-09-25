@@ -24,3 +24,9 @@
   color: var(--text-muted);
   margin-top: 1em;
 }
+
+.pooled-reveal tr.rate th,
+.pooled-reveal tr.rate td {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}

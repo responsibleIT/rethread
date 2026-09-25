@@ -25,6 +25,12 @@ const ROWS: Row[] = [
   { label: 'Flags disputed', value: (t) => t.contested },
 ]
 
+const RATES: Row[] = [
+  { label: '% of checked messages flagged about the person', value: (t) => t.wanted_person },
+  { label: '% flagged about how the point was made', value: (t) => t.wanted_argument },
+  { label: '% flagged for something missing', value: (t) => t.wanted_unsupported },
+]
+
 /** Pooled by condition, never by room. Used on the room screen, in the console and History. */
 export function PooledRevealTable({ reveal, detailed = false }: { reveal: PooledReveal; detailed?: boolean }) {
   const conditions = Object.keys(reveal.conditions)
@@ -49,21 +55,17 @@ export function PooledRevealTable({ reveal, detailed = false }: { reveal: Pooled
               ))}
             </tr>
           ))}
-          {detailed && (
-            // Per-signal fire rate: how often each kind of flag comes up per hundred checks.
-            <tr>
-              <th scope="row">Flags per 100 checks (person / point / missing)</th>
-              {conditions.map((c) => {
-                const t = reveal.conditions[c]!
-                const rate = (n: number) => (t.checks ? Math.round((100 * n) / t.checks) : 0)
-                return (
-                  <td key={c}>
-                    {rate(t.wanted_person)} / {rate(t.wanted_argument)} / {rate(t.wanted_unsupported)}
-                  </td>
-                )
-              })}
-            </tr>
-          )}
+          {detailed &&
+            // How often each kind of flag comes up, as a share of all messages checked.
+            RATES.map((rate) => (
+              <tr key={rate.label} className="rate">
+                <th scope="row">{rate.label}</th>
+                {conditions.map((c) => {
+                  const t = reveal.conditions[c]!
+                  return <td key={c}>{t.checks ? `${Math.round((100 * rate.value(t)) / t.checks)}%` : '—'}</td>
+                })}
+              </tr>
+            ))}
         </tbody>
       </table>
       {arms && (

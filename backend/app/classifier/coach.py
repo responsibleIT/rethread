@@ -23,11 +23,14 @@ from pydantic import SecretStr
 from app.classifier.base import Route, Thread, Verdict
 from app.classifier.copy_set import UNSUPPORTED
 from app.classifier.parse import UnusableOutput
-from app.classifier.prompt import user_message
 
 # v2: an ethics section (no euphemisms for demeaning messages, may offer no rewrite) and no
 # added support on any route.
-COACH_VERSION = "coach_v2"
+# v3: who said what. The author's own lines are marked, and the writer may not answer them as
+# if someone else had said them, or invent anyone's position.
+# v4: the explanation as the author's own first-person thought. Tried on 2026-09-26 and
+# reverted the same day: it read strangely. Back on v3, which speaks to the author as "you".
+COACH_VERSION = "coach_v3"
 COACH_PROMPT = (Path(__file__).parent / "prompts" / f"{COACH_VERSION}.txt").read_text(
     encoding="utf-8"
 )
@@ -59,6 +62,19 @@ class Coaching:
     # offered: a rewrite is shown. declined: the writer offered none. withheld: the app
     # removed one that failed its checks (added support, too long, empty or unchanged).
     status: str = "offered"
+
+
+def writer_view(text: str, thread: Thread | None) -> str:
+    """The thread as the writer sees it: like the classifier's, but with the author's own
+    earlier lines marked, so their words are never mistaken for someone else's."""
+    if thread is None or not thread.before:
+        return f"MESSAGE: {text}"
+    lines = ["CONVERSATION SO FAR"]
+    for line in thread.before:
+        mark = " (the author, earlier)" if line.pseudonym == thread.author else ""
+        lines.append(f"{line.pseudonym}{mark}: {line.text}")
+    lines += ["", f"MESSAGE BY {thread.author}: {text}"]
+    return "\n".join(lines)
 
 
 def signal_of(verdict: Verdict) -> str:
@@ -120,11 +136,12 @@ class LiteLLMCoach:
     ) -> Coaching:
         brief = "\n".join(
             [
+                f"AUTHOR: {thread.author if thread else 'the author'}",
                 f"KIND OF PROBLEM: {KIND[signal_of(verdict)]}",
                 f"TRIGGERING WORDS: {verdict.span}",
                 f"CHARACTER LIMIT FOR THE REWRITE: {char_cap}",
                 "",
-                user_message(text, thread),
+                writer_view(text, thread),
             ]
         )
         try:

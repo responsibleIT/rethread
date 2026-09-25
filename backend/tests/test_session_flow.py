@@ -205,8 +205,31 @@ def test_the_facilitator_chooses_each_rooms_arm(client, staff_headers):
         json={"topic_id": topic["id"], "arms": ["arm_b", "arm_b"]},
         headers=staff_headers,
     ).json()
-    assert [(r["label"], r["arm"]) for r in started["rooms"]] == [("A", "arm_b"), ("B", "arm_b")]
+    # Numbered, so the letters A and B only ever mean the arm.
+    assert [(r["label"], r["arm"]) for r in started["rooms"]] == [("1", "arm_b"), ("2", "arm_b")]
     assert sorted(r["size"] for r in started["rooms"]) == [2, 3]
+
+
+def test_eight_people_make_two_rooms_of_four(client, staff_headers):
+    topic, session, _ = setup_session(client, staff_headers, people=8)
+    lobby = client.get(f"/api/staff/sessions/{session['id']}", headers=staff_headers).json()
+    assert (lobby["proposed_rooms"], lobby["min_rooms"], lobby["max_rooms"]) == (2, 2, 4)
+    started = client.post(
+        f"/api/staff/sessions/{session['id']}/start",
+        json={"topic_id": topic["id"]},
+        headers=staff_headers,
+    ).json()
+    assert [(r["size"], r["arm"]) for r in started["rooms"]] == [(4, "arm_a"), (4, "arm_b")]
+
+
+def test_rooms_above_five_people_are_refused(client, staff_headers):
+    topic, session, _ = setup_session(client, staff_headers, people=8)
+    started = client.post(
+        f"/api/staff/sessions/{session['id']}/start",
+        json={"topic_id": topic["id"], "arms": ["arm_a"]},
+        headers=staff_headers,
+    )
+    assert started.status_code == 409
 
 
 def test_rooms_below_two_people_are_refused(client, staff_headers):

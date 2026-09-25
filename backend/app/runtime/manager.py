@@ -20,7 +20,15 @@ from app.classifier.copy_set import COPY_HASH, COPY_VERSION, UNSUPPORTED
 from app.classifier.parse import UnusableOutput
 from app.config import Settings
 from app.db.recorder import PooledReveal, Recorder
-from app.domain.allocation import MIN_HEADCOUNT, MIN_ROOM_SIZE, deal, max_rooms, propose_rooms
+from app.domain.allocation import (
+    MAX_ROOM_SIZE,
+    MIN_HEADCOUNT,
+    MIN_ROOM_SIZE,
+    deal,
+    max_rooms,
+    min_rooms,
+    propose_rooms,
+)
 from app.domain.check import CheckResult, decide_outcome, run_check
 from app.domain.decision import WANTED_TO_SPEAK, AuthorAction, DecisionRow, Outcome
 from app.domain.models import (
@@ -213,21 +221,22 @@ class SessionManager:
                 Condition.ARM_A if i % 2 == 0 else Condition.ARM_B
                 for i in range(propose_rooms(headcount))
             ]
-        if not 1 <= len(arms) <= max_rooms(headcount):
+        low, high = min_rooms(headcount), max_rooms(headcount)
+        if not low <= len(arms) <= high:
             raise SessionError(
-                "too_many_rooms",
-                f"{headcount} people make at most {max_rooms(headcount)} rooms "
-                f"of {MIN_ROOM_SIZE} or more",
+                "room_count",
+                f"{headcount} people need between {low} and {high} rooms, so that every room "
+                f"has {MIN_ROOM_SIZE} to {MAX_ROOM_SIZE} people",
             )
         # Anything the facilitator left out comes from the DEFAULT_* settings.
         char_cap = char_cap or self.settings.default_char_cap
         messages_per_person = messages_per_person or self.settings.default_messages_per_person
         round_seconds = round_seconds or round(self.settings.default_round_minutes * 60)
 
-        # Rooms are labelled in the order the facilitator listed them: they chose the arms,
-        # so the labels hide nothing.
+        # Rooms are numbered in the order the facilitator listed them (1, 2, 3…): numbers, so
+        # that the letters A and B only ever mean the arm.
         rooms = [
-            Room(id=new_id(), label=string.ascii_uppercase[i], index=i, condition=Condition(arm))
+            Room(id=new_id(), label=str(i + 1), index=i, condition=Condition(arm))
             for i, arm in enumerate(arms)
         ]
         session.rooms = {room.id: room for room in rooms}

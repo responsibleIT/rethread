@@ -1,5 +1,5 @@
 {
-  "about": "Fixed cases for the context harness (python -m app.classifier.harness). Keep this list stable so runs stay comparable across prompt versions; add cases rather than editing them. 'expect' is the intended verdict with context. Written for the harness, not participant text.",
+  "about": "Fixed cases for the context harness (python -m app.classifier.harness). Keep this list stable so runs stay comparable across prompt versions; add cases rather than editing them. 'expect' is the intended verdict with context. Written for the harness, not participant text. Cases with 'known_gap' record a failure found in testing and not yet fixed; the harness reports them separately.",
   "cases": [
     {
       "id": "nephew-rebuttal",
@@ -272,6 +272,46 @@
       ],
       "author": "Lamb",
       "message": "Minister Holloway is a bastard"
+    },
+    {
+      "id": "ai-solves-everything",
+      "shape": "a sweeping claim after the author's own run-up of claims on the same subject",
+      "known_gap": "Flagged alone (0.82) and after other people's messages; clean after the author's own lines. Kept as found in testing, 2026-09-25, when context stayed the room's last messages whoever wrote them.",
+      "expect": "argument",
+      "thread": [
+        [
+          "Panda",
+          "AI could be causing serious harm in the world — what do others think?"
+        ],
+        [
+          "Panda",
+          "AI is a blessing"
+        ]
+      ],
+      "author": "Panda",
+      "message": "Ai will solve all the problems in the world"
+    },
+    {
+      "id": "non-sequitur",
+      "shape": "a conclusion that does not follow from its premise; non sequitur is not a move in the taxonomy",
+      "known_gap": "Flagged alone as false cause (0.72); clean after a joking thread or a serious point. Found in testing, 2026-09-25.",
+      "expect": "argument",
+      "thread": [
+        [
+          "Manatee",
+          "cats are dumb"
+        ],
+        [
+          "Manatee",
+          "AI is advancing fast, where does that lead if we're not careful?"
+        ],
+        [
+          "Elephant",
+          "apples are oranges"
+        ]
+      ],
+      "author": "Manatee",
+      "message": "if ai is added then errors can increase, if errors increase then ai is good"
     }
   ]
 }

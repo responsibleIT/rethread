@@ -8,7 +8,7 @@ import random
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-TARGET_ROOM_SIZE = 5
+MAX_ROOM_SIZE = 5  # Rooms hold at most five people when the round starts.
 MIN_ROOM_SIZE = 2  # A room of one is not a discussion.
 MIN_HEADCOUNT = MIN_ROOM_SIZE
 
@@ -18,9 +18,14 @@ def max_rooms(headcount: int) -> int:
     return headcount // MIN_ROOM_SIZE
 
 
+def min_rooms(headcount: int) -> int:
+    """The fewest rooms that keep every room at MAX_ROOM_SIZE or fewer."""
+    return max(1, -(-headcount // MAX_ROOM_SIZE))
+
+
 def propose_rooms(headcount: int) -> int:
-    """Aim at rooms of five, within what the headcount allows."""
-    return max(1, min(round(headcount / TARGET_ROOM_SIZE), max_rooms(headcount)))
+    """The fewest rooms of at most five: eight people make two rooms of four."""
+    return min(min_rooms(headcount), max(1, max_rooms(headcount)))
 
 
 @dataclass(frozen=True)

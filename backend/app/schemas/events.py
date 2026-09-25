@@ -226,7 +226,8 @@ class ConsoleState(BaseModel):
     join_code: str
     phase: Literal["lobby", "round", "ended"]
     headcount: int
-    proposed_rooms: int = Field(description="About five people per room.")
+    proposed_rooms: int = Field(description="The fewest rooms of at most five people.")
+    min_rooms: int = Field(description="Fewest rooms that keep every room at five or fewer.")
     max_rooms: int = Field(description="Most rooms that keep every room at two or more.")
     min_headcount: int
     topic: TopicView | None

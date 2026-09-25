@@ -8,7 +8,7 @@ from dataclasses import asdict
 from app.classifier.coach import signal_of
 from app.config import Settings
 from app.db.recorder import PooledReveal
-from app.domain.allocation import MIN_HEADCOUNT, max_rooms, propose_rooms
+from app.domain.allocation import MIN_HEADCOUNT, max_rooms, min_rooms, propose_rooms
 from app.domain.models import (
     Message,
     Notice,
@@ -138,6 +138,7 @@ def console_state(
         phase=session.phase.value,
         headcount=len(session.participants),
         proposed_rooms=propose_rooms(len(session.participants)),
+        min_rooms=min_rooms(len(session.participants)),
         max_rooms=max_rooms(len(session.participants)),
         min_headcount=MIN_HEADCOUNT,
         topic=topic_view(session.settings.topic if session.settings else None),

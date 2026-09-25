@@ -31,7 +31,12 @@ def parse_verdict(content: str | None) -> Verdict:
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
-        raise UnusableOutput("unparseable") from None
+        # Models sometimes reason out loud before the JSON despite being told not to. Take the
+        # last complete object in the reply; every other check below still applies. A reply
+        # cut off before its object closed stays unparseable and fails open.
+        data = _last_object(raw)
+        if data is None:
+            raise UnusableOutput("unparseable") from None
     if not isinstance(data, dict):
         raise UnusableOutput("unparseable")
 
@@ -69,3 +74,16 @@ def parse_verdict(content: str | None) -> Verdict:
         confidence=float(confidence),
         line_id=line_id,
     )
+
+
+def _last_object(text: str) -> dict | None:
+    decoder = json.JSONDecoder()
+    found = None
+    for start in (i for i, ch in enumerate(text) if ch == "{"):
+        try:
+            value, _ = decoder.raw_decode(text, start)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict) and "fallacious" in value:
+            found = value
+    return found

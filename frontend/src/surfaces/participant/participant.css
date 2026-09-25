@@ -407,3 +407,88 @@
   margin: 4px 0 0;
   overflow-wrap: anywhere;
 }
+
+/* ---- Arm B: the thought bubble ------------------------------------------------------------ */
+
+.thought {
+  position: relative;
+  padding-bottom: 26px; /* room for the trailing dots */
+}
+
+.thought-cloud {
+  position: relative;
+  padding: 16px 18px 14px;
+  border-radius: 38px 44px 40px 36px / 34px 30px 38px 32px;
+  background: color-mix(in srgb, var(--signal) 9%, var(--surface));
+  border: 2px solid color-mix(in srgb, var(--signal) 45%, transparent);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.06);
+}
+
+/* A few soft bumps along the top edge, so it reads as a cloud rather than a box. */
+.thought-cloud::before,
+.thought-cloud::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  width: 30px;
+  height: 18px;
+  border-radius: 50%;
+  background: inherit;
+  border-top: 2px solid color-mix(in srgb, var(--signal) 45%, transparent);
+}
+
+.thought-cloud::before {
+  left: 22%;
+}
+
+.thought-cloud::after {
+  left: 58%;
+  width: 38px;
+}
+
+.thought-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.thought-text {
+  margin: 4px 0 0;
+  font-style: italic;
+  font-size: 1.02rem;
+}
+
+.thought-suggestion {
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.thought-fallible {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* The trail from the thought down to the author's own message below it. */
+.thought-dot {
+  position: absolute;
+  left: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--signal) 9%, var(--surface));
+  border: 2px solid color-mix(in srgb, var(--signal) 45%, transparent);
+}
+
+.thought-dot.big {
+  bottom: 8px;
+  width: 16px;
+  height: 16px;
+}
+
+.thought-dot.small {
+  bottom: -4px;
+  left: 26px;
+  width: 9px;
+  height: 9px;
+}
