@@ -38,8 +38,14 @@ class CardView(BaseModel):
     text: str
     span: str
     route: Literal["person", "argument"]
+    # What kind of thing this is, for the card's colour: never a severity.
+    signal: Literal["person", "argument", "unsupported"]
+    arm: Literal["arm_a", "arm_b"]
     headline: str | None
     body: str
+    # Arm B only: written by the model, shown here, never stored.
+    explanation: str | None = None
+    suggestion: str | None = None
     # For the disagree panel only. Never rendered on the card itself.
     move: str
     confidence: float
@@ -49,11 +55,13 @@ class CardView(BaseModel):
 class PersonalReveal(BaseModel):
     """Only on that person's own phone (OVERVIEW rule 12)."""
 
-    moderated: bool
+    arm: str
     posted: int
     flagged: int
     flagged_person: int
     flagged_argument: int
+    flagged_unsupported: int
+    accepted: int
     send_as_is: int
     revised: int
     dont_send: int
@@ -66,8 +74,10 @@ class ConditionTotalsView(BaseModel):
     wanted_to_speak: int
     wanted_person: int
     wanted_argument: int
+    wanted_unsupported: int
     shown: int
     send_as_is: int
+    accepted: int
     revised: int
     dont_send: int
     dropped: int
@@ -75,10 +85,10 @@ class ConditionTotalsView(BaseModel):
 
 
 class PooledRevealView(BaseModel):
-    """Pooled by condition, never by room (OVERVIEW rule 17)."""
+    """Pooled by condition, never by room (OVERVIEW rule 17). Keys are "arm_a" and "arm_b";
+    sessions from before the two arms have "moderated" and "unmoderated"."""
 
-    moderated: ConditionTotalsView
-    unmoderated: ConditionTotalsView
+    conditions: dict[str, ConditionTotalsView]
 
 
 class DebugCheckView(BaseModel):
@@ -101,6 +111,10 @@ class DebugCheckView(BaseModel):
     contested: bool
     context_sent: int
     prompt_tokens: int | None
+    condition: str
+    generation_ms: int | None
+    explanation: str | None
+    suggestion: str | None
 
 
 class RoomCount(BaseModel):
@@ -271,7 +285,7 @@ class SendMessage(BaseModel):
 
 class CardDecision(BaseModel):
     type: Literal["card_decision"] = "card_decision"
-    action: Literal["send_as_is", "revise", "dont_send"]
+    action: Literal["send_as_is", "accept_suggestion", "revise", "dont_send"]
     text: str | None = Field(default=None, description="The revised text, for `revise`.")
 
 

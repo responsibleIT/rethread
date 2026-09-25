@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic.json_schema import models_json_schema
 
 from app.api import participant, sockets, staff
-from app.classifier import build_classifier
+from app.classifier import build_classifier, build_coach
 from app.config import Settings, get_settings
 from app.db.engine import make_engine, make_sessionmaker
 from app.db.history import HistoryRepository
@@ -37,7 +37,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         recorder = Recorder(sessionmaker)
         app.state.topics = TopicRepository(sessionmaker)
         app.state.history = HistoryRepository(sessionmaker, recorder)
-        app.state.manager = SessionManager(settings, classifier, recorder, Hub())
+        app.state.manager = SessionManager(
+            settings, classifier, recorder, Hub(), coach=build_coach(settings)
+        )
         # Announce the storage mode, so the promise and the behaviour are visible together.
         log.warning(
             "storage mode: %s (STORE_PARTICIPANTS=%s, STORE_MESSAGES=%s); classifier: %s",
@@ -46,11 +48,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.store_messages,
             classifier.name,
         )
-        if settings.debug_console or settings.debug_all_moderated:
+        if settings.debug_console or settings.debug_force_arm:
             log.warning(
-                "DEBUG MODE: DEBUG_CONSOLE=%s DEBUG_ALL_MODERATED=%s. Not for real sessions.",
+                "DEBUG MODE: DEBUG_CONSOLE=%s DEBUG_FORCE_ARM=%s. Not for real sessions.",
                 settings.debug_console,
-                settings.debug_all_moderated,
+                settings.debug_force_arm,
             )
         if not settings.staff_token:
             log.warning("STAFF_TOKEN is unset: the facilitator console is closed")

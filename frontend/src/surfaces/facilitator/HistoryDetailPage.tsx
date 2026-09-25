@@ -5,6 +5,13 @@ import { PooledRevealTable } from '../../shared/ui/PooledRevealTable'
 import { formatDateTime, STATUS_LABEL } from './history'
 import { useStaff } from './staffApi'
 
+const ROOM_KIND: Record<string, string> = {
+  arm_a: 'plain',
+  arm_b: 'conversational',
+  moderated: 'tool speaking',
+  unmoderated: 'tool silent',
+}
+
 type RoundConfig = {
   topic?: { title?: string; proposition?: string }
   pairs?: number
@@ -76,7 +83,7 @@ export function HistoryDetailPage() {
         </section>
         <section className="panel">
           <h3>Reveal</h3>
-          <PooledRevealTable reveal={detail.reveal} />
+          <PooledRevealTable reveal={detail.reveal} detailed />
         </section>
       </div>
 
@@ -93,7 +100,7 @@ export function HistoryDetailPage() {
           {detail.rooms.map((room) => (
             <section key={room.label} className="panel transcript">
               <h3>
-                Room {room.label} <span className="phase">{room.condition === 'moderated' ? 'tool speaking' : 'tool silent'}</span>
+                Room {room.label} <span className="phase">{ROOM_KIND[room.condition] ?? room.condition}</span>
               </h3>
               <p className="muted">{room.participants.join(', ')}</p>
               <ol>

@@ -15,6 +15,7 @@ class FrozenConfig(BaseModel):
     model: str
     temperature: float | None = Field(description="Model backend only; null for the others.")
     threshold: float
+    threshold_unsupported: float
     latency_budget_s: float
     context_messages: int
     prompt_hash: str | None
@@ -24,7 +25,8 @@ class FrozenConfig(BaseModel):
     store_messages: bool
     storage_mode: str
     debug_console: bool
-    debug_all_moderated: bool
+    debug_force_arm: str | None
+    coach_prompt_hash: str | None = Field(description="Arm B's writer; null for the template.")
 
 
 class TopicIn(BaseModel):

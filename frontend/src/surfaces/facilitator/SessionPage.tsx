@@ -110,7 +110,7 @@ export function SessionPage() {
       {state.phase === 'ended' && (
         <section className="panel">
           <h3>Reveal</h3>
-          {state.reveal && <PooledRevealTable reveal={state.reveal} />}
+          {state.reveal && <PooledRevealTable reveal={state.reveal} detailed />}
           <div className="row" style={{ marginTop: 16 }}>
             <button
               onClick={act(async () => {

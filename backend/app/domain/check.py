@@ -85,7 +85,6 @@ def decide_outcome(
     result: CheckResult,
     *,
     threshold: float,
-    moderated: bool,
     assist_on: bool,
     revision: bool,
 ) -> Outcome:
@@ -98,8 +97,6 @@ def decide_outcome(
         return Outcome.BELOW_THRESHOLD
     if revision:
         return Outcome.SUPPRESSED_REVISION  # One message must not nag twice.
-    if not moderated:
-        return Outcome.SUPPRESSED_UNMODERATED
     if not assist_on:
         return Outcome.SUPPRESSED_ASSIST_OFF
     return Outcome.SHOWN

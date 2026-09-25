@@ -59,11 +59,10 @@ def _result(confidence=0.9) -> CheckResult:
         (CheckResult(Verdict.clean(), None, 1), {}, Outcome.NO_FLAG),
         (_result(0.5), {}, Outcome.BELOW_THRESHOLD),
         (_result(), {"revision": True}, Outcome.SUPPRESSED_REVISION),
-        (_result(), {"moderated": False}, Outcome.SUPPRESSED_UNMODERATED),
         (_result(), {"assist_on": False}, Outcome.SUPPRESSED_ASSIST_OFF),
         (_result(), {}, Outcome.SHOWN),
     ],
 )
 def test_decide_outcome(result, kwargs, expected):
-    args = {"threshold": 0.75, "moderated": True, "assist_on": True, "revision": False} | kwargs
+    args = {"threshold": 0.75, "assist_on": True, "revision": False} | kwargs
     assert decide_outcome(result, **args) == expected

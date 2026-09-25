@@ -150,3 +150,23 @@ async def test_the_temperature_is_a_setting(monkeypatch):
     )
     await run_check(warm, MESSAGE, budget_s=1.0)
     assert calls[0]["temperature"] == 1.0
+
+
+async def test_the_system_prompt_is_marked_cacheable(monkeypatch):
+    calls = model_replies(monkeypatch, json.dumps(GOOD))
+    await check()
+    [block] = calls[0]["messages"][0]["content"]
+    assert block["cache_control"] == {"type": "ephemeral"} and block["text"]
+
+
+async def test_caching_can_be_switched_off(monkeypatch):
+    calls = model_replies(monkeypatch, json.dumps(GOOD))
+    plain = LiteLLMClassifier(
+        model="openai/test-model",
+        api_base="https://proxy.invalid/v1",
+        api_key=SecretStr("sk-test"),
+        timeout_s=2.5,
+        prompt_cache=False,
+    )
+    await run_check(plain, MESSAGE, budget_s=1.0)
+    assert isinstance(calls[0]["messages"][0]["content"], str)

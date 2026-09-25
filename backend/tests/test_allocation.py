@@ -18,8 +18,8 @@ def test_deal_balances_rooms_and_conditions():
     assert len(sizes) == 6
     assert set(sizes.values()) == {5}
     assert Counter(s.condition for s in seats) == {
-        Condition.MODERATED: 15,
-        Condition.UNMODERATED: 15,
+        Condition.ARM_A: 15,
+        Condition.ARM_B: 15,
     }
 
 

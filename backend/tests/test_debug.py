@@ -13,7 +13,7 @@ from tests.test_session_flow import FLAGGED, connect, receive, setup_session
 
 def test_both_switches_are_off_by_default():
     settings = Settings(_env_file=None)
-    assert settings.debug_console is False and settings.debug_all_moderated is False
+    assert settings.debug_console is False and settings.debug_force_arm is None
 
 
 def test_without_the_switch_the_console_never_sees_text(client, staff_headers):
@@ -36,8 +36,8 @@ def test_without_the_switch_the_console_never_sees_text(client, staff_headers):
         assert console["debug_checks"] is None and "Fine." not in json.dumps(console)
 
 
-def test_debug_mode_moderates_every_room_and_feeds_the_console(settings, staff_headers):
-    settings = settings.model_copy(update={"debug_console": True, "debug_all_moderated": True})
+def test_debug_mode_forces_one_arm_and_feeds_the_console(settings, staff_headers):
+    settings = settings.model_copy(update={"debug_console": True, "debug_force_arm": "arm_b"})
     with TestClient(create_app(settings)) as client, ExitStack() as stack:
         topic, session, tokens = setup_session(client, staff_headers, people=4)
         sockets = [connect(stack, client, t)[0] for t in tokens]
@@ -47,7 +47,7 @@ def test_debug_mode_moderates_every_room_and_feeds_the_console(settings, staff_h
             headers=staff_headers,
         )
         live = client.app.state.manager.get(session["id"])
-        assert {room.condition for room in live.rooms.values()} == {"moderated"}
+        assert {room.condition for room in live.rooms.values()} == {"arm_b"}
         for ws in sockets:
             receive(ws, "room_state")
 
@@ -68,4 +68,4 @@ def test_debug_mode_moderates_every_room_and_feeds_the_console(settings, staff_h
         assert check["author_action"] == "dont_send"
 
         config = client.get("/api/staff/config", headers=staff_headers).json()
-        assert config["debug_console"] and config["debug_all_moderated"]
+        assert config["debug_console"] and config["debug_force_arm"] == "arm_b"

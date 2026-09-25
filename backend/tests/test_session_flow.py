@@ -48,7 +48,7 @@ def connect(stack: ExitStack, client, token, phase="lobby"):
 def split_by_condition(client, session_id, tokens):
     manager = client.app.state.manager
     session = manager.get(session_id)
-    by_condition = {Condition.MODERATED: [], Condition.UNMODERATED: []}
+    by_condition = {Condition.ARM_A: [], Condition.ARM_B: []}
     for token in tokens:
         _, participant = manager.by_token(token)
         by_condition[session.room_of(participant).condition].append(token)
@@ -91,23 +91,30 @@ def _run_full_round(stack, client, staff_headers, settings):
         assert state["latency_budget_s"] == settings.latency_budget_s
 
     groups = split_by_condition(client, session["id"], tokens)
-    moderated, unmoderated = groups[Condition.MODERATED][0], groups[Condition.UNMODERATED][0]
+    plain, conversational = groups[Condition.ARM_A][0], groups[Condition.ARM_B][0]
 
-    # Unmoderated: the same flagged text posts straight through.
-    sockets[unmoderated].send_text(
-        json.dumps({"type": "send_message", "client_id": "u1", "text": FLAGGED})
-    )
-    assert receive(sockets[unmoderated], "message_posted")["message"]["client_id"] == "u1"
-    assert receive(sockets[unmoderated], "budget_updated")["budget_left"] == 7
+    # Arm B: the card explains itself and offers a rewrite; the author takes it in one tap.
+    wb = sockets[conversational]
+    wb.send_text(json.dumps({"type": "send_message", "client_id": "b1", "text": FLAGGED}))
+    card_b = receive(wb, "card")["card"]
+    assert card_b["arm"] == "arm_b" and card_b["signal"] == "person"
+    assert card_b["explanation"] and card_b["suggestion"] and card_b["suggestion"] != FLAGGED
+    suggestion = card_b["suggestion"]
+    wb.send_text(json.dumps({"type": "card_decision", "action": "accept_suggestion"}))
+    posted_b = receive(wb, "message_posted")["message"]
+    assert posted_b["client_id"] == "b1" and posted_b["text"] == suggestion
+    assert receive(wb, "budget_updated")["budget_left"] == 7
 
-    # Moderated: a card, on the author's phone only, with the span in their own words.
-    ws = sockets[moderated]
+    # Arm A: one fixed line, on the author's phone only, with the span in their own words.
+    ws = sockets[plain]
     ws.send_text(json.dumps({"type": "send_message", "client_id": "m1", "text": FLAGGED}))
     card = receive(ws, "card")["card"]
     assert card["route"] == "person" and card["span"] in FLAGGED
+    # Arm A never suggests wording (OVERVIEW rule 3).
+    assert card["arm"] == "arm_a" and card["explanation"] is None and card["suggestion"] is None
 
     # A reload does not escape the card.
-    ws, state = connect(stack, client, moderated, phase="round")
+    ws, state = connect(stack, client, plain, phase="round")
     assert state["card"]["client_id"] == "m1"
 
     # Contest, then revise into something still flagged: it posts, with no second card.
@@ -134,36 +141,40 @@ def _run_full_round(stack, client, staff_headers, settings):
     )
     personal = receive(ws, "round_ended")["reveal"]
     assert personal == {
-        "moderated": True,
+        "arm": "arm_a",
         "posted": 2,
         "flagged": 3,
         "flagged_person": 3,
         "flagged_argument": 0,
+        "flagged_unsupported": 0,
+        "accepted": 0,
         "send_as_is": 1,
         "revised": 1,
         "dont_send": 0,
         "contested": 1,
     }
-    other = receive(sockets[unmoderated], "round_ended")["reveal"]
-    assert other["moderated"] is False and other["flagged"] == 1  # Would have spoken once.
+    other = receive(wb, "round_ended")["reveal"]
+    assert other["arm"] == "arm_b" and other["flagged"] == 1 and other["accepted"] == 1
 
     reveal = client.get(f"/api/staff/sessions/{session['id']}", headers=staff_headers).json()[
         "reveal"
-    ]
-    assert reveal["moderated"]["messages"] == 2
-    assert reveal["moderated"]["shown"] == 3
-    assert reveal["moderated"]["dropped"] == 1
-    assert reveal["unmoderated"]["wanted_to_speak"] == 1
-    assert (reveal["moderated"]["wanted_person"], reveal["moderated"]["wanted_argument"]) == (3, 0)
-    assert reveal["unmoderated"]["wanted_person"] == 1
+    ]["conditions"]
+    assert set(reveal) == {"arm_a", "arm_b"}
+    a, b = reveal["arm_a"], reveal["arm_b"]
+    assert (a["messages"], a["shown"], a["dropped"]) == (2, 3, 1)
+    assert (a["wanted_person"], a["wanted_argument"], a["wanted_unsupported"]) == (3, 0, 0)
+    assert (b["messages"], b["shown"], b["accepted"], b["wanted_person"]) == (1, 1, 1, 1)
 
     # The decision log holds no text and nothing about who.
     engine = create_engine(settings.database_url.replace("+aiosqlite", ""))
     with engine.connect() as conn:
         rows = conn.execute(text("SELECT * FROM decision_log")).mappings().all()
-        assert len(rows) == 5  # u1, m1 + its revision, m2, m3.
+        assert len(rows) == 6  # b1 + its recheck, m1 + its revision, m2, m3.
         dump = json.dumps([dict(r) for r in rows], default=str)
         assert "idiot" not in dump and "naive" not in dump
+        # Arm B's rewrite is shown and discarded, never stored.
+        assert suggestion not in dump
+        assert {r["author_action"] for r in rows} >= {"accepted_suggestion", "revise"}
         assert conn.execute(text("SELECT count(*) FROM stored_messages")).scalar() == 0
 
 
@@ -224,7 +235,7 @@ def test_a_sub_threshold_flag_shows_no_card(client, staff_headers):
         )
         for ws in sockets.values():
             receive(ws, "room_state")
-        author = split_by_condition(client, session["id"], tokens)[Condition.MODERATED][0]
+        author = split_by_condition(client, session["id"], tokens)[Condition.ARM_A][0]
         ws = sockets[author]
         ws.send_text(
             json.dumps(
@@ -249,7 +260,7 @@ def test_the_reveal_splits_flags_by_route(client, staff_headers):
         )
         for ws in sockets.values():
             receive(ws, "room_state")
-        author = split_by_condition(client, session["id"], tokens)[Condition.MODERATED][0]
+        author = split_by_condition(client, session["id"], tokens)[Condition.ARM_A][0]
         ws = sockets[author]
         for client_id, text in (("p", FLAGGED), ("a", "Either we ban cars or the city dies.")):
             ws.send_text(json.dumps({"type": "send_message", "client_id": client_id, "text": text}))
@@ -261,8 +272,8 @@ def test_the_reveal_splits_flags_by_route(client, staff_headers):
         personal = receive(ws, "round_ended")["reveal"]
         assert (personal["flagged_person"], personal["flagged_argument"]) == (1, 1)
         pooled = client.get(f"/api/staff/sessions/{session['id']}", headers=staff_headers).json()
-        moderated = pooled["reveal"]["moderated"]
-        assert (moderated["wanted_person"], moderated["wanted_argument"]) == (1, 1)
+        arm_a = pooled["reveal"]["conditions"]["arm_a"]
+        assert (arm_a["wanted_person"], arm_a["wanted_argument"]) == (1, 1)
 
 
 def test_round_defaults_come_from_the_settings(settings, staff_headers):

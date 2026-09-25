@@ -44,7 +44,7 @@ anything else.
 | **Round** | The timed discussion inside a session. Twelve minutes by default. One per session. |
 | **Room** | A group of five people discussing together. Everyone in a room sees the same thread. |
 | **Pair** | Two rooms on the same topic, one moderated and one not. Thirty people is three pairs. |
-| **Condition** | Whether a room is **moderated** (the tool speaks) or **unmoderated** (it stays silent). Every message is checked in both; only the moderated room sees anything. |
+| **Arm** | How the tool speaks in a room. **Arm A, plain**: one fixed line, no rewrite. **Arm B, conversational**: explains itself in its own words, says it may be wrong, and offers a rewritten message. The tool speaks in every room; the arms differ in the card only. (Before 25 September 2026 the pair was moderated against unmoderated; old records carry those values.) |
 | **Pseudonym** | The made-up name a participant is given for one session. Assigned, never chosen, never linked to a person, gone when the session ends. |
 | **Check** | One pass of a message through the classifier before it is sent. Happens on every message in every room. |
 | **Flag** | A check that concluded the message contains a fallacious argumentative move. |
@@ -56,7 +56,7 @@ anything else.
 | **Line** | A piece of card copy, chosen from a fixed set. The model picks which line; it never writes one. |
 | **Contest** | The author tapping *This flag is wrong*. Records disagreement without sending, changing or dropping the message. |
 | **Decision row** | One line recording what the tool did about one check, and what the author did next. The only thing the system keeps. |
-| **Reveal** | The screen at the end showing what the tool did, pooled across all moderated rooms and all unmoderated rooms. |
+| **Reveal** | The screen at the end showing what the tool did, pooled across all Arm A rooms and all Arm B rooms. |
 
 ### Vocabulary that is deliberately not used in the product
 
@@ -98,7 +98,7 @@ does three things at once:
 
 1. Counts who is present.
 2. Decides how many pairs to open, aiming at rooms of five.
-3. Deals people alternately into the moderated and unmoderated room of each pair.
+3. Deals people alternately into the Arm A and Arm B room of each pair.
 
 Participants choose nothing: not the topic, not the group, not the condition. The facilitator
 sees room sizes but never who is in which room.
@@ -108,8 +108,9 @@ sees room sizes but never who is in which room.
 The clock runs, visible to everyone. Each participant can send a limited number of messages,
 each within a character limit.
 
-**In every room, every message is checked before it is sent.** In unmoderated rooms nothing
-comes back and the message posts. In moderated rooms a card may appear.
+**In every room, every message is checked before it is sent**, and in every room a card may
+appear. The check is identical in both arms: same classifier, same thresholds, same verdicts.
+Only the card differs.
 
 The whole check takes at most two and a half seconds. While it runs, the message sits greyed
 out in the thread and the composer locks, so it reads as delivery rather than as judgement.
@@ -121,12 +122,23 @@ aimed at a person or at the argument. The lists below are what tell it which sid
 belongs on.
 
 **Aimed at the person:** ad hominem, tu quoque, guilt by association, poisoning the well,
-ridicule, contempt, appeal to tradition.
+ridicule, contempt.
 
 **Aimed at the argument:** false dilemma, hasty generalisation, slippery slope, false cause,
-appeal to fear or consequences.
+appeal to fear or consequences, appeal to tradition, appeal to popularity, and **unsupported
+claim**.
 
-Two of those placements are deliberate and easy to get wrong. **Appeal to fear sits on the
+**Unsupported claim** is the third signal, added after colleagues found it by using the tool:
+a contestable statement, usually about a group or a category, put forward flatly with nothing
+behind it ("all executives are weak"). There is no defective argument in it because there is
+no argument at all. It routes to the argument side and asks rather than asserts ("What is this
+based on?"), so a wrong flag produces a fair question, not an accusation. It fires far more
+often than the others, so it has its own, higher threshold. On the card it is never named.
+
+**Appeal to tradition and appeal to popularity sit on the argument side**: they attack nobody;
+the defect is that longevity or headcount does no work as a premise.
+
+Two more placements are deliberate and easy to get wrong. **Appeal to fear sits on the
 argument side**, because although it reads as an emotional move, the defect is an
 unsupported causal chain and the chain is the repairable part. **Straw man is absent
 entirely**: it is a claim about the gap between what someone said and what you are answering,
@@ -136,8 +148,13 @@ system a question it cannot answer looks like.
 
 ### The card
 
-If a flag is shown, the author sees their own message with the triggering span marked, and
-one of two things.
+If a flag is shown, the author sees their own message with the triggering span marked. The
+card carries a colour by kind, never by severity: one hue for the argument, one for the
+person, one for something missing. Three categories of equal weight, no red, no ranking. A
+severity scale would be the tool grading how badly the author behaved, at roughly three
+correct flags in four.
+
+**In Arm A** the author then sees one of the fixed lines below.
 
 **Person route.** The move is aimed at someone rather than at what they said.
 
@@ -153,11 +170,22 @@ surviving scrutiny.
 
 > Are those the only options here?
 > Does that follow from one case?
-> Is every step here as likely as the first?
+> Is each step in this chain certain to happen?
+> Is that step doing the work you think it is?
+> What is this based on?
 
 Buttons: *Send as is*, *Revise*, *Don't send*. The question stays in view while the author
 rewrites, because the defect is a form rather than a stance, so the system can point at
 structure without taking a side on content.
+
+**In Arm B** the card explains, in the model's own words, why the message was flagged, says
+plainly that it may be wrong, and leads with a rewritten version as the default choice.
+Buttons: *Use this version* (first), *Send as is*, *Rewrite it myself*, *Don't send*. This includes the person route. Arm B authors a
+sentence for the author on purpose: the whole argument for Arm A is that a system which
+writes your sentence has taken something from you, and Arm B does exactly that so the room
+has something concrete to disagree about. Taking the suggestion is its own recorded outcome;
+editing it first counts as the author's own rewrite. What Arm B writes is held in memory only
+and never stored. If it cannot write in time, no card is shown and the message sends.
 
 Either card offers **I disagree with this**, which opens a panel showing what the tool
 claimed: the span, the route, the name of the move, the confidence and the threshold, with
@@ -168,13 +196,19 @@ wrong. A button there records the disagreement. It does not send, change or drop
 
 At the end, two surfaces.
 
-**The shared screen** shows totals pooled by condition: how many messages, how often the
-tool wanted to say something, and in the moderated column what people then did. Rooms are
-never shown separately and are never compared with each other.
+**The shared screen** shows totals pooled by arm: how many messages, how often the tool
+wanted to say something and about what, and what people then did, including in Arm B how
+often they took the suggested version. It says plainly which arm offered rewrites, so nobody
+leaves thinking a machine quietly rewrote their sentence. Rooms are never shown separately and
+are never compared with each other.
 
-**Each phone** shows only that person's own figures. People in unmoderated rooms are told
-how many times the tool **would have** spoken, which is usually the sharpest moment of the
-session.
+**Each phone** shows only that person's own figures, and which kind of tool their group had.
+
+With both arms live there is no longer a group that discussed without intervention. That is
+acceptable because this is a demonstrator, not a study, but it changes what may be said
+afterwards: what people did when the tool spoke, split by style, and what they said about each
+style. Nothing about whether intervention improves discussion, and nothing comparing
+intervention to none.
 
 Then the discussion, which is the actual output of the whole thing.
 
@@ -189,11 +223,16 @@ a parameter.
 
 1. **Send as is is always offered and always works.** An intervention that cannot be refused
    is not a prompt.
-2. **Send as is is the easy button**, visually. Not buried, not styled as the reluctant
-   choice.
-3. **No suggested wording on the person route**, ever.
-4. **Revising and abandoning are free.** The message counter drops only when a message is
-   actually posted. Otherwise the moderated rooms end up with less airtime, the difference
+2. **In Arm A, Send as is is the easy button**, visually. Not buried, not styled as the
+   reluctant choice. **In Arm B the suggested version is the default**, offered first and
+   styled as the main choice, with Send as is directly below it. Arm B's acceptance rate
+   therefore measures the pull of a default as well as the quality of the rewrite; say so
+   when reporting it.
+3. **Arm A never suggests wording.** Arm B may, on either route, and does so only because the
+   session exists to examine that.
+4. **Revising, abandoning and accepting are free.** The message counter drops only when a
+   message is actually posted, whichever way it was written. Otherwise the rooms where the
+   tool speaks most end up with less airtime, the difference
    measured is budget rather than mediation, and everyone learns within two flags to press
    Send as is.
 5. **A card never blocks the round from ending.** If the clock stops with a card open, it
@@ -205,8 +244,11 @@ a parameter.
    accusation that cannot be defended at this precision, and it invites a terminology
    argument mid-round.
 7. **The name is withheld, not hidden.** It is one tap away, on demand, to that author only.
-8. **Card copy comes from a fixed set.** The model selects a line; it never writes one.
-9. **Nothing hedges on the card.** A hedge invites the author to dismiss the card without
+8. **In Arm A, card copy comes from a fixed set.** The model selects a line; it never writes
+   one. In Arm B the model writes the explanation and the rewrite, which are checked for
+   length and never stored.
+9. **Nothing hedges on an Arm A card.** Arm B says on the card that it may be wrong; that is
+   part of what makes it the conversational arm. A hedge invites the author to dismiss the card without
    reading it. Doubt belongs in the disagree panel, which exists for exactly that.
 10. **The confidence is never shown without its caveat.** On its own it reads as a
     measurement and is not one.
@@ -312,8 +354,8 @@ is the reason the backends are split this way.
 
 ### Assist off
 
-The facilitator can turn moderation off mid-session. The moderated room becomes a second
-open room and the session continues. This is the fallback if the classifier misbehaves in
+The facilitator can turn the tool off mid-session, in both arms at once. The rooms become open
+rooms and the session continues. This is the fallback if the classifier misbehaves in
 front of the room.
 
 ---
@@ -323,8 +365,10 @@ front of the room.
 One line per check. It notes whether the message was flagged, whether the move was judged
 aimed at a person or an argument, which line of copy was shown, how sure the tool said it
 was, the threshold in force, how long the check took, which backend and model answered,
-whether the verdict was shown or suppressed, what the author then did, and whether they
-contested it.
+whether the verdict was shown or suppressed, which arm the room was in, what the author then
+did (sent as is, took the suggested version, rewrote it, did not send), and whether they
+contested it. Arm B's explanations and rewrites are never recorded; only that one was shown and
+whether it was taken.
 
 It notes nothing about who. No text, no pseudonym, no author identifier, no room key. Where
 the effect of repeated flags on one author matters, the position of a flag within that

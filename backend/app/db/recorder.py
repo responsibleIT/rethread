@@ -10,6 +10,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.classifier.base import Route
+from app.classifier.copy_set import UNSUPPORTED
 from app.db.tables import (
     DecisionLogRow,
     SessionRecord,
@@ -24,20 +25,28 @@ class ConditionTotals:
     messages: int = 0
     checks: int = 0
     wanted_to_speak: int = 0
-    wanted_person: int = 0  # Of those, aimed at the person...
-    wanted_argument: int = 0  # ...and at the argument.
+    wanted_person: int = 0  # Of those: aimed at the person,
+    wanted_argument: int = 0  # at how the argument is made,
+    wanted_unsupported: int = 0  # or a claim with nothing behind it.
     shown: int = 0
     send_as_is: int = 0
+    accepted: int = 0  # Arm B only: sent the suggested rewrite.
     revised: int = 0
     dont_send: int = 0
     dropped: int = 0
     contested: int = 0
 
 
+# The two arms since 2026-09-25; sessions from before carry the old pair.
+ARMS = ("arm_a", "arm_b")
+LEGACY = ("moderated", "unmoderated")
+
+
 @dataclass
 class PooledReveal:
-    moderated: ConditionTotals = field(default_factory=ConditionTotals)
-    unmoderated: ConditionTotals = field(default_factory=ConditionTotals)
+    """Totals per condition, pooled across rooms, never per room (OVERVIEW rule 17)."""
+
+    conditions: dict[str, ConditionTotals] = field(default_factory=dict)
 
 
 class Recorder:
@@ -101,9 +110,11 @@ class Recorder:
                 func.count(),
                 count_if(wanted),
                 count_if(wanted & (r.route == Route.PERSON)),
-                count_if(wanted & (r.route == Route.ARGUMENT)),
+                count_if(wanted & (r.route == Route.ARGUMENT) & (r.line_id != UNSUPPORTED)),
+                count_if(wanted & (r.line_id == UNSUPPORTED)),
                 count_if(shown),
                 count_if(shown & (r.author_action == AuthorAction.SEND_AS_IS)),
+                count_if(shown & (r.author_action == AuthorAction.ACCEPTED_SUGGESTION)),
                 count_if(shown & (r.author_action == AuthorAction.REVISE)),
                 count_if(shown & (r.author_action == AuthorAction.DONT_SEND)),
                 count_if(shown & (r.author_action == AuthorAction.DROPPED_AT_ROUND_END)),
@@ -112,8 +123,10 @@ class Recorder:
             .where(r.session_id == session_id)
             .group_by(r.condition)
         )
-        reveal = PooledReveal()
+        found: dict[str, ConditionTotals] = {}
         async with self._sessionmaker() as db:
             for condition, *values in (await db.execute(stmt)).all():
-                setattr(reveal, condition, ConditionTotals(*(int(v) for v in values)))
-        return reveal
+                found[condition] = ConditionTotals(*(int(v) for v in values))
+        # Always show both sides of the pair, even one where nothing happened.
+        pair = LEGACY if set(found) & set(LEGACY) else ARMS
+        return PooledReveal({c: found.get(c, ConditionTotals()) for c in pair})

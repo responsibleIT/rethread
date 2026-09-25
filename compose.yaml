@@ -25,15 +25,16 @@ services:
       CLASSIFIER_BACKEND: ${CLASSIFIER_BACKEND:-rule_based}
       # Frozen before the day; shown in the console, never editable there.
       THRESHOLD:
+      THRESHOLD_UNSUPPORTED:
       LATENCY_BUDGET_S:
       CONTEXT_MESSAGES:
       # What the start form opens with; editable per session.
       DEFAULT_ROUND_MINUTES:
       DEFAULT_CHAR_CAP:
       DEFAULT_MESSAGES_PER_PERSON:
-      # Testing only: message text in the console, every room moderated. Off unless set.
+      # Testing only: message text in the console, every room in one arm. Off unless set.
       DEBUG_CONSOLE:
-      DEBUG_ALL_MODERATED:
+      DEBUG_FORCE_ARM:
       # The model backend. Passed through from .env by name only: unset means the app's default.
       # Never write the key here; this file is committed.
       RETHREAD_PROXY_KEY:
@@ -41,6 +42,7 @@ services:
       LLM_API_BASE:
       LLM_TEMPERATURE:
       LLM_JSON_MODE:
+      LLM_PROMPT_CACHE:
       # Both on in development, where real message text is how a prompt gets tuned.
       STORE_PARTICIPANTS: ${STORE_PARTICIPANTS:-true}
       STORE_MESSAGES: ${STORE_MESSAGES:-true}

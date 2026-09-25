@@ -5,7 +5,7 @@ const OUTCOME_LABEL: Record<string, string> = {
   no_flag: 'clean',
   below_threshold: 'below threshold',
   failed_open: 'failed open',
-  suppressed_unmoderated: 'silent (unmoderated)',
+  suppressed_unmoderated: 'silent (unmoderated, before the two arms)',
   suppressed_assist_off: 'silent (assist off)',
   suppressed_revision: 'silent (revision)',
 }
@@ -35,10 +35,18 @@ export function DebugChecks({ checks }: { checks: DebugCheck[] }) {
               <tr key={i} className={`outcome-${c.outcome}`}>
                 <td className="muted">{new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
                 <td>
-                  {c.room_label} · {c.pseudonym}
+                  {c.room_label} ({c.condition === 'arm_b' ? 'B' : c.condition === 'arm_a' ? 'A' : c.condition}) · {c.pseudonym}
                   {c.check_number === 2 && <span className="muted"> (revision)</span>}
                 </td>
-                <td className="debug-text">{c.text}</td>
+                <td className="debug-text">
+                  {c.text}
+                  {c.suggestion && (
+                    <div className="muted">
+                      <em>{c.explanation}</em>
+                      <br />→ {c.suggestion}
+                    </div>
+                  )}
+                </td>
                 <td>
                   <strong>{OUTCOME_LABEL[c.outcome] ?? c.outcome}</strong>
                   {c.route && (
@@ -53,6 +61,7 @@ export function DebugChecks({ checks }: { checks: DebugCheck[] }) {
                   {(c.latency_ms / 1000).toFixed(2)}s
                   <div className="muted">
                     {c.context_sent} ctx{c.prompt_tokens != null && ` · ${c.prompt_tokens} tok`}
+                    {c.generation_ms != null && ` · +${(c.generation_ms / 1000).toFixed(2)}s B`}
                   </div>
                 </td>
                 <td>

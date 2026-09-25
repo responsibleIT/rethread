@@ -7,6 +7,11 @@ v2: describes each person-side move and separates ridicule from harmless sarcasm
 v3: appeal to tradition moves to the argument side; appeal to popularity is added.
 v4: context handling. The model may see the room's preceding messages, and is told to use
     them only to find charitable readings. With no context it behaves as v3.
+v5: unsupported claim, a third signal on the argument route (arg_unsupported).
+v6: context excuses a message only when it changes its meaning, not when it repeats it; a
+    flat claim about a group stays one when rude, repeated or unanswered.
+v7: answering a claim about someone outside the discussion (their record, work or position)
+    by insulting that person is aimed at the person; one worked example, invented name.
 See doc/meta/CLASSIFIER.md section 3 for the reasons behind each version.
 """
 
@@ -15,7 +20,7 @@ from pathlib import Path
 
 from app.classifier.base import Thread
 
-PROMPT_VERSION = "v4"
+PROMPT_VERSION = "v7"
 
 SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.txt").read_text(
     encoding="utf-8"

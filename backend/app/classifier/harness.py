@@ -61,6 +61,7 @@ async def replay(settings: Settings, n: int, cases: list[dict]) -> list[dict]:
         temperature=settings.llm_temperature,
         json_mode=settings.llm_json_mode,
         context_messages=n,
+        prompt_cache=settings.llm_prompt_cache,
     )
     rows = []
     for case in cases:

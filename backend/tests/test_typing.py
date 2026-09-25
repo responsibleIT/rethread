@@ -18,7 +18,7 @@ def start_round(client, staff_headers, stack):
     for ws in sockets.values():
         receive(ws, "room_state")
     manager = client.app.state.manager
-    rooms: dict[Condition, list[str]] = {Condition.MODERATED: [], Condition.UNMODERATED: []}
+    rooms: dict[Condition, list[str]] = {Condition.ARM_A: [], Condition.ARM_B: []}
     for t in tokens:
         live, participant = manager.by_token(t)
         rooms[live.room_of(participant).condition].append(t)
@@ -28,7 +28,7 @@ def start_round(client, staff_headers, stack):
 def test_typing_reaches_roommates_and_stops_on_send(client, staff_headers):
     with ExitStack() as stack:
         manager, sockets, rooms = start_round(client, staff_headers, stack)
-        writer, reader = rooms[Condition.UNMODERATED]
+        writer, reader = rooms[Condition.ARM_B]
         name = manager.by_token(writer)[1].pseudonym
 
         sockets[writer].send_text(json.dumps({"type": "typing", "active": True}))
@@ -44,7 +44,7 @@ def test_typing_reaches_roommates_and_stops_on_send(client, staff_headers):
 def test_a_card_never_shows_as_typing(client, staff_headers):
     with ExitStack() as stack:
         manager, sockets, rooms = start_round(client, staff_headers, stack)
-        author, _ = rooms[Condition.MODERATED]
+        author, _ = rooms[Condition.ARM_A]
         live, participant = manager.by_token(author)
         room = live.room_of(participant)
 

@@ -34,9 +34,14 @@ export function Consent({ code, onJoined }: Props) {
     <main className="consent">
       <h1>Before you join</h1>
       <p>
-        You are about to take part in a short group discussion. In some groups, a computer
-        program reads each message before it is sent and may say something to you about it.
-        You always decide what happens to your message.
+        You are about to take part in a short group discussion. A computer program reads each
+        message before it is sent and may say something to you about it.
+      </p>
+      <p>
+        {/* Wording from the two-arms brief (2026-09-25); the full letter says the same. */}
+        <strong>Every group gets suggestions, but not the same kind.</strong> One version says
+        very little. The other explains itself and may offer a rewritten version of your
+        message. You can always send what you wrote.
       </p>
       <p>
         The program is often wrong: about one time in four when it speaks. You can tell it so.

@@ -1,5 +1,6 @@
 import type { CardView } from '../../shared/api/types'
 import { humanizeMove } from '../../shared/format'
+import { moveLink } from './moveLinks'
 
 type Props = { card: CardView; contested: boolean; onContest: () => void; onBack: () => void }
 
@@ -8,6 +9,7 @@ type Props = { card: CardView; contested: boolean; onContest: () => void; onBack
  * the confidence never appears without its caveat.
  */
 export function DisagreePanel({ card, contested, onContest, onBack }: Props) {
+  const link = moveLink(card.move)
   return (
     <div className="disagree">
       <h2>What the tool claimed</h2>
@@ -19,7 +21,16 @@ export function DisagreePanel({ card, contested, onContest, onBack }: Props) {
         <dt>It judged this to be aimed at</dt>
         <dd>{card.route === 'person' ? 'the person' : 'the argument'}</dd>
         <dt>The move it thought it saw</dt>
-        <dd>{humanizeMove(card.move)}</dd>
+        <dd>
+          {link ? (
+            // A new tab keeps the chat open; noreferrer keeps the session code out of the request.
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              {humanizeMove(card.move)} ↗
+            </a>
+          ) : (
+            humanizeMove(card.move)
+          )}
+        </dd>
         <dt>How sure it said it was</dt>
         <dd>
           {card.confidence.toFixed(2)} (it speaks above {card.threshold.toFixed(2)})

@@ -1,0 +1,148 @@
+"""Arm B's writer: a plain-language explanation and a suggested rewrite for a shown card.
+
+It runs only after the classifier's verdict is final and a card will be shown in an Arm B
+room, so both arms get identical verdicts; the arms differ in the card layer only. What it
+writes is shown to the author and then discarded: it is never stored and never logged.
+"""
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+import litellm
+from pydantic import SecretStr
+
+from app.classifier.base import Route, Thread, Verdict
+from app.classifier.copy_set import UNSUPPORTED
+from app.classifier.parse import UnusableOutput
+from app.classifier.prompt import user_message
+
+COACH_VERSION = "coach_v1"
+COACH_PROMPT = (Path(__file__).parent / "prompts" / f"{COACH_VERSION}.txt").read_text(
+    encoding="utf-8"
+)
+COACH_HASH = f"{COACH_VERSION}-{hashlib.sha256(COACH_PROMPT.encode()).hexdigest()[:12]}"
+MAX_EXPLANATION = 300
+_FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
+
+KIND = {
+    "person": "aimed at the person rather than their point",
+    "argument": "a problem in how the argument is made",
+    "unsupported": "a claim stated with nothing behind it",
+}
+
+
+@dataclass(frozen=True)
+class Coaching:
+    """In memory only, for the length of one card."""
+
+    explanation: str
+    suggestion: str
+
+
+def signal_of(verdict: Verdict) -> str:
+    if verdict.line_id == UNSUPPORTED:
+        return "unsupported"
+    return "person" if verdict.route == Route.PERSON else "argument"
+
+
+def validate(explanation: object, suggestion: object, text: str, char_cap: int) -> Coaching:
+    """Anything off this contract makes the card fail open, like any other unusable output."""
+    if not isinstance(explanation, str) or not isinstance(suggestion, str):
+        raise UnusableOutput("arm_b_unusable")
+    explanation, suggestion = explanation.strip(), suggestion.strip()
+    if not explanation or len(explanation) > MAX_EXPLANATION:
+        raise UnusableOutput("arm_b_unusable")
+    if not suggestion or len(suggestion) > char_cap or suggestion == text.strip():
+        raise UnusableOutput("arm_b_unusable")
+    return Coaching(explanation, suggestion)
+
+
+class Coach(Protocol):
+    name: str
+    prompt_hash: str | None
+
+    async def coach(
+        self, text: str, verdict: Verdict, thread: Thread | None, char_cap: int
+    ) -> Coaching: ...
+
+
+class LiteLLMCoach:
+    name = "litellm"
+    prompt_hash = COACH_HASH
+
+    def __init__(self, *, model: str, api_base: str, api_key: SecretStr, temperature: float = 0.0):
+        self.model = model
+        self._api_base = api_base
+        self._api_key = api_key
+        self._temperature = temperature
+
+    async def coach(
+        self, text: str, verdict: Verdict, thread: Thread | None, char_cap: int
+    ) -> Coaching:
+        brief = "\n".join(
+            [
+                f"KIND OF PROBLEM: {KIND[signal_of(verdict)]}",
+                f"TRIGGERING WORDS: {verdict.span}",
+                f"CHARACTER LIMIT FOR THE REWRITE: {char_cap}",
+                "",
+                user_message(text, thread),
+            ]
+        )
+        try:
+            response = await litellm.acompletion(
+                model=self.model,
+                api_base=self._api_base,
+                api_key=self._api_key.get_secret_value(),
+                messages=[
+                    {"role": "system", "content": COACH_PROMPT},
+                    {"role": "user", "content": brief},
+                ],
+                temperature=self._temperature,
+                max_tokens=300,
+                stream=False,
+            )
+        except litellm.Timeout:
+            raise TimeoutError from None
+        raw = (response.choices[0].message.content or "").strip()
+        fenced = _FENCE.match(raw)
+        try:
+            data = json.loads(fenced.group(1) if fenced else raw)
+        except json.JSONDecodeError:
+            raise UnusableOutput("arm_b_unusable") from None
+        if not isinstance(data, dict):
+            raise UnusableOutput("arm_b_unusable")
+        return validate(data.get("explanation"), data.get("rewrite"), text, char_cap)
+
+
+class TemplateCoach:
+    """Stands in for the model with the fixed-pattern backends, so Arm B can be tried and
+    tested without a proxy key. Crude on purpose: it removes the triggering words."""
+
+    name = "template"
+    prompt_hash = None
+
+    EXPLANATION = {
+        "person": "This part is about the person rather than their point, and others may "
+        "read it as an attack.",
+        "argument": "This part may not hold up as it stands: the step it takes is bigger "
+        "than what supports it.",
+        "unsupported": "This states something as fact without saying what it is based on, "
+        "so others have nothing to weigh.",
+    }
+
+    async def coach(
+        self, text: str, verdict: Verdict, thread: Thread | None, char_cap: int
+    ) -> Coaching:
+        signal = signal_of(verdict)
+        if signal == "unsupported":
+            suggestion = f"In my view, {text[0].lower()}{text[1:]}" if text else text
+        else:
+            suggestion = " ".join(text.replace(verdict.span or "", "").split()).strip(" ,.;")
+            suggestion = f"{suggestion[:1].upper()}{suggestion[1:]}." if suggestion else ""
+        if not suggestion or suggestion == text:
+            suggestion = "I see this differently, and I would like to hear your reasons."
+        return validate(self.EXPLANATION[signal], suggestion[:char_cap], text, char_cap)

@@ -84,17 +84,16 @@ class HistoryRepository:
                 label, RoomTranscript(label=label, condition="", participants=[], messages=[])
             ).messages.extend(room_messages)
 
-        summary = _summary(
-            record, reveal.moderated.messages + reveal.unmoderated.messages, live_ids
-        )
+        summary = _summary(record, sum(t.messages for t in reveal.conditions.values()), live_ids)
         return SessionDetail(
             **summary.model_dump(),
             config=record.config,
             stored_participants=bool(frozen.get("store_participants")),
             stored_messages=bool(frozen.get("store_messages")),
             reveal=PooledRevealView(
-                moderated=ConditionTotalsView(**asdict(reveal.moderated)),
-                unmoderated=ConditionTotalsView(**asdict(reveal.unmoderated)),
+                conditions={
+                    c: ConditionTotalsView(**asdict(t)) for c, t in reveal.conditions.items()
+                }
             ),
             rooms=[rooms[label] for label in sorted(rooms)],
         )

@@ -37,6 +37,7 @@ class LiteLLMClassifier:
         temperature: float = 0.0,
         json_mode: bool = True,
         context_messages: int = 0,
+        prompt_cache: bool = True,
     ):
         self.model = model
         self._api_base = api_base
@@ -45,8 +46,16 @@ class LiteLLMClassifier:
         self.temperature = temperature
         # How many preceding messages this configuration sends; part of the prompt hash.
         self.context_messages = context_messages
+        self._prompt_cache = prompt_cache
         self.prompt_hash = prompt_hash(context_messages)
         self._json_mode = json_mode
+
+    def _system(self) -> str | list[dict]:
+        """The system prompt, marked cacheable when caching is on. It is identical on every
+        check, so after the first call it is read from the cache instead of processed again."""
+        if not self._prompt_cache:
+            return SYSTEM_PROMPT
+        return [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}]
 
     async def check(self, text: str, thread: Thread | None = None) -> Verdict:
         extra = {"response_format": {"type": "json_object"}} if self._json_mode else {}
@@ -56,7 +65,7 @@ class LiteLLMClassifier:
                 api_base=self._api_base,
                 api_key=self._api_key.get_secret_value(),
                 messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "system", "content": self._system()},
                     {"role": "user", "content": user_message(text, thread)},
                 ],
                 temperature=self.temperature,

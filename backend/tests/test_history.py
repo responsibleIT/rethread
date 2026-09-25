@@ -42,14 +42,11 @@ def test_history_after_the_session_leaves_memory(settings, staff_headers, store)
 
         detail = client.get(f"/api/staff/history/{session_id}", headers=staff_headers).json()
         assert detail["stored_messages"] is store
-        assert (
-            detail["reveal"]["moderated"]["messages"] + detail["reveal"]["unmoderated"]["messages"]
-            == 2
-        )
+        assert sum(c["messages"] for c in detail["reveal"]["conditions"].values()) == 2
         transcript = [m["text"] for room in detail["rooms"] for m in room["messages"]]
         assert transcript == ([CLEAN, CLEAN] if store else [])
         if store:
-            assert {room["condition"] for room in detail["rooms"]} == {"moderated", "unmoderated"}
+            assert {room["condition"] for room in detail["rooms"]} == {"arm_a", "arm_b"}
             assert all(len(room["participants"]) == 2 for room in detail["rooms"])
 
 

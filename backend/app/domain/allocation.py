@@ -43,7 +43,7 @@ def deal(
         Seat(
             participant_id=pid,
             pair=(i // 2) % pairs,
-            condition=Condition.MODERATED if i % 2 == 0 else Condition.UNMODERATED,
+            condition=Condition.ARM_A if i % 2 == 0 else Condition.ARM_B,
         )
         for i, pid in enumerate(order)
     ]

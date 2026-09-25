@@ -67,6 +67,7 @@ class DecisionLogRow(Base):
     context_messages: Mapped[int] = mapped_column(Integer, default=0)
     context_sent: Mapped[int] = mapped_column(Integer, default=0)
     prompt_tokens: Mapped[int | None] = mapped_column(Integer)
+    generation_ms: Mapped[int | None] = mapped_column(Integer)
     store_participants: Mapped[bool] = mapped_column(Boolean)
     store_messages: Mapped[bool] = mapped_column(Boolean)
 

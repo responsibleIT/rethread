@@ -16,6 +16,8 @@ const TYPING_REFRESH_MS = 2500
 
 type Pending = { client_id: string; text: string }
 
+export type CardAction = 'send_as_is' | 'accept_suggestion' | 'revise' | 'dont_send'
+
 export type RoomView = {
   snapshot: RoomState | null
   messages: MessageView[]
@@ -168,11 +170,11 @@ export function useRoom(token: string) {
   )
 
   const decide = useCallback(
-    (action: 'send_as_is' | 'revise' | 'dont_send', revised?: string) => {
+    (action: CardAction, revised?: string) => {
       const card = view.card
       if (!card || !send({ type: 'card_decision', action, text: revised ?? null })) return
-      const pending =
-        action === 'dont_send' ? null : { client_id: card.client_id, text: action === 'revise' ? revised! : card.text }
+      const sent = { send_as_is: card.text, accept_suggestion: card.suggestion ?? card.text, revise: revised ?? card.text }
+      const pending = action === 'dont_send' ? null : { client_id: card.client_id, text: sent[action] }
       dispatch({ type: 'local/card_closed', pending })
     },
     [send, view.card],

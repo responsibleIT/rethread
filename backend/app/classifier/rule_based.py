@@ -44,6 +44,13 @@ RULES: list[Rule] = [
     _rule(r"\blol\b|\bseriously\?", "contempt", P, 0.60, PERSON),
     # Aimed at the argument.
     _rule(
+        r"^(?:all|every|no) \w+(?: \w+)? (?:are|is|do|does|never|always|can'?t|don'?t)\b",
+        "unsupported_claim",
+        A,
+        0.82,
+        "arg_unsupported",
+    ),
+    _rule(
         r"\b(?:always been done|it'?s tradition|the way it'?s always)\b",
         "appeal_to_tradition",
         A,  # Argument side since prompt v3.

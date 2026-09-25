@@ -166,6 +166,88 @@ N=0, is.
 Replay the cases with `uv run python -m app.classifier.harness --n 0 5 --csv out.csv`. Add
 cases rather than editing them, so runs stay comparable across prompt versions.
 
+**v5 (2026-09-25).** Unsupported claim, a third signal on the argument route:
+
+1. **Added to the argument-side list and described:** a contestable general statement asserted
+   with no reason, evidence or example anywhere in the message. The defect is absence, not
+   error. It is kept apart from hasty generalisation (a reason that does not carry the weight)
+   and excluded for taste, questions and claims supported elsewhere in the message.
+2. **A new line id, `arg_unsupported`**, card copy "What is this based on?". It asks rather than
+   asserts, needs no name, and repairs cleanly inside the character cap.
+3. **Its own threshold**, `THRESHOLD_UNSUPPORTED`, default 0.80, because sweeping claims are
+   most of how people argue under a cap and a card on every second message stops meaning
+   anything. The threshold actually applied is recorded on each decision row.
+
+Measured on Sonnet 4.6 with twelve messages: all six flat claims were recognised as
+unsupported claims; taste, a question and a reasoned claim were left alone. But the confidence
+scale from v3 put four of the six at 0.62 to 0.72, so at 0.80 only two produced a card. That is
+the brief's intent, since this is the signal that could swamp a session, but the test should
+read the per-signal fire rate and tune the threshold from it rather than from this handful.
+One tension to watch: WHAT IS NOT A FALLACY still says a confident, unhedged claim is not a
+fallacy, which the model may weigh against the new signal.
+
+**v6 (2026-09-25).** Found in testing: "old people are stupid" was flagged as an unsupported
+claim alone (0.72) but came back clean with context, because the author's four earlier
+messages made the same claim. Asked why, the model said the author was "just venting the same
+sentiment repeatedly", with no argument going on, and "bluntness and rudeness are not
+fallacies". Two changes:
+
+1. **The CONTEXT block** now says context counts in the author's favour only when it changes
+   what the message means (a reply to a question, a quote, an answer to a claim that deserved
+   it, a shared joke), not when it repeats it, and that the rule about earlier moves concerns
+   moves somebody else made.
+2. **The unsupported claim description** now says a flat claim about a group stays one when it
+   is rude, blunt, repeated or venting, or when nobody is arguing with it yet.
+
+On the harness at N=5 all 14 cases came out right, including the new `repeated-unsupported`
+case and the three context shapes, which stayed clean; the teasing case that v5 still flagged
+at 0.67 is now clean too. Judged alone, twelve messages gave the same results as v5: all six
+flat claims flagged, taste, a question and blunt disagreement left alone, and one borderline
+("a Spanish study found…", read as one case standing in for a rule) flagged as before.
+
+**v7 (2026-09-25).** Found in testing: a reply to a claim that a named politician "was a great
+president", saying "don't agree: he is a bastard", was not flagged. The person-side moves were defined around whoever
+is being replied to, and unsupported claims only around groups, so an insult aimed at the
+subject of someone's claim fell between them. The model called it "bluntness and emotion".
+
+1. **The person-side summary** now says that answering a claim about someone outside the
+   discussion (a politician, a public figure, an author) with an insult about that person,
+   instead of addressing their record, work or position, is aimed at the person. The ad
+   hominem line says the same.
+2. **A worked example** with an invented figure ("Mayor Brandt"). A real politician's name in
+   the prompt or the fixed cases would bring party politics into the tool, so none is used.
+
+A first attempt added "an insult that answers no claim is opinion, not a move". It did not
+catch the reply and it cleared "old people are stupid", so it was dropped. The version that
+shipped catches the reply (0.85), but it also flags an insult about a named public figure that
+answers no claim (0.82 to 0.87). **That was accepted as a decision**, not missed: the tool now
+treats insults about named people as aimed at the person whether or not they answer a claim,
+which makes the person route partly a civility check, and banter about public figures will set
+it off. The harness case `insult-answers-nothing` records that expectation. On everything
+else, the harness and the standalone set gave the same results as v6.
+
+### Arm B's writer
+
+Arm B's explanation and rewrite come from a second, separate model call
+(`prompts/coach_v1.txt`), made only after the classifier's verdict is final and a card is
+going to be shown in an Arm B room. Both arms therefore get identical verdicts; they differ in
+the card layer only. The writer receives the message, the kind of problem, the triggering
+words, the room context and the character cap, and returns an explanation (at most 300
+characters, no fallacy names) and a rewrite (under the cap, not identical to the message, no
+invented facts). It gets whatever is left of the same latency budget. On timeout, error or
+unusable output there is no card: the message sends and the reason is recorded as
+`arm_b_timeout`, `arm_b_error` or `arm_b_unusable`, with the verdict kept on the row so the
+rate can be read. The "may be wrong" sentence on the card is fixed text from the application,
+not something the model writes. With the fixed-pattern backends a template stands in, so Arm B
+can be tried without a proxy key. Nothing the writer produces is stored or logged.
+
+**Latency, measured 2026-09-25 through the proxy:** Arm A's check took about 1.1 s. Arm B's
+took 3.0 to 3.6 s in total: the same 1.1 s check plus about 2 s for the writer (Sonnet 4.6,
+median 2.0 s, slowest 2.4 s over six calls). At a 2.5 s budget Arm B would time out on almost
+every card and show nothing. Haiku 4.5 as the writer was faster (median 1.6 s) but still over
+2.5 s in total, and in that small sample it invented a fact in a rewrite, which the writer is
+told never to do. Arm B being slower is by construction; the budget has to be set knowing it.
+
 ### Worked examples for the prompt
 
 The prompt includes five examples, deliberately weighted towards negatives, because the
@@ -187,6 +269,7 @@ The model chooses an id. The application looks up the text. The model never writ
 | `arg_one_case` | argument | Does that follow from one case? |
 | `arg_every_step` | argument | Is each step in this chain certain to happen? |
 | `arg_doing_the_work` | argument | Is that step doing the work you think it is? |
+| `arg_unsupported` | argument | What is this based on? |
 
 The set lives in configuration, is versioned, and is hashed into the session's configuration
 snapshot alongside the prompt hash, so a change between the pilot and a session is visible in
@@ -276,6 +359,17 @@ prompt is the first candidate for a v2.
 **The model is `claude-sonnet-4.6`, at temperature 0, with the threshold left at 0.75.** JSON mode is honoured by all five. The accuracy seen in
 these runs means little: the test messages were the prompt's own worked examples. Re-run the
 probe before each pilot day; proxy behaviour can change without notice.
+
+### Prompt caching (2026-09-25)
+
+The system prompt is identical on every check, so it is marked cacheable (`LLM_PROMPT_CACHE`,
+on by default). Through the HvA proxy the first call writes about 3,180 tokens to the cache and
+every later call reads them back, reported as `cache_read_input_tokens`; unmarked, the proxy
+caches nothing on its own. Anthropic bills cached reads at about a tenth of normal input, and a
+cache stays warm for five minutes after each use, which a live round never lets lapse. Latency
+did not change (about 1.1 s either way): prompt size is not where the time goes. Verdicts are
+unaffected, since the model sees exactly the same text; the harness gave 16 of 16 as before.
+Arm B's writer prompt is under the roughly 1,000 token minimum for caching, so it is not marked.
 
 ### Probe the proxy before building on it
 

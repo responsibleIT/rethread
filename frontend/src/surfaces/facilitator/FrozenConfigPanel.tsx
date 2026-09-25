@@ -28,8 +28,10 @@ export function FrozenConfigPanel() {
           {config.classifier_backend} · {config.model}
           {config.temperature != null && ` · temperature ${config.temperature}`}
         </dd>
-        <dt>Threshold</dt>
-        <dd>{config.threshold}</dd>
+        <dt>Thresholds</dt>
+        <dd>
+          {config.threshold} · unsupported claims {config.threshold_unsupported}
+        </dd>
         <dt>Latency budget</dt>
         <dd>{config.latency_budget_s}s</dd>
         <dt>Context</dt>
@@ -38,11 +40,11 @@ export function FrozenConfigPanel() {
         <dd>
           {config.copy_version} · <code>{config.copy_hash}</code>
         </dd>
-        {(config.debug_console || config.debug_all_moderated) && (
+        {(config.debug_console || config.debug_force_arm) && (
           <>
             <dt>Debug</dt>
             <dd className="warn">
-              {[config.debug_console && 'message text in console', config.debug_all_moderated && 'every room moderated']
+              {[config.debug_console && 'message text in console', config.debug_force_arm && `every room in ${config.debug_force_arm}`]
                 .filter(Boolean)
                 .join(' · ')}
             </dd>
@@ -50,6 +52,8 @@ export function FrozenConfigPanel() {
         )}
         <dt>Prompt</dt>
         <dd>{config.prompt_hash ? <code>{config.prompt_hash}</code> : 'none (no model prompt)'}</dd>
+        <dt>Arm B writer</dt>
+        <dd>{config.coach_prompt_hash ? <code>{config.coach_prompt_hash}</code> : 'template (no model)'}</dd>
       </dl>
     </section>
   )

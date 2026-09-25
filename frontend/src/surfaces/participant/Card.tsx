@@ -1,23 +1,43 @@
 import { useState } from 'react'
 import type { CardView } from '../../shared/api/types'
 import { DisagreePanel } from './DisagreePanel'
+import type { CardAction } from './useRoom'
 
-type Decide = (action: 'send_as_is' | 'revise' | 'dont_send', revised?: string) => void
+type Decide = (action: CardAction, revised?: string) => void
 type Props = { card: CardView; charCap: number; onDecide: Decide; onContest: () => void }
 
+/** What kind of thing the card is about. A category, never a severity: no red, no ranking. */
+const SIGNAL_LABEL: Record<CardView['signal'], string> = {
+  argument: 'About how the point is made',
+  person: 'About the person',
+  unsupported: 'Something is missing',
+}
+
 /**
- * The card. Shown only on the author's own phone. Describes the move, never names it.
- * Send as is is always offered, always works, and is the easy button.
+ * The card, shown only on the author's own phone. Send as is is always offered, always works,
+ * and is the easy button.
+ *
+ * Arm A says one fixed line and never suggests wording. Arm B leads with its rewrite as the
+ * default choice, then explains itself in the model's words and says it may be wrong. Send
+ * as is stays on every card, in both arms.
  */
 export function Card({ card, charCap, onDecide, onContest }: Props) {
   const [mode, setMode] = useState<'card' | 'revise' | 'disagree'>('card')
   const [revision, setRevision] = useState(card.text)
   const [contested, setContested] = useState(false)
   const person = card.route === 'person'
+  const armB = card.arm === 'arm_b' && card.suggestion != null
 
   return (
     <div className="sheet-backdrop">
-      <section className="sheet" role="dialog" aria-modal="true" aria-label="Before you send">
+      <section
+        className={`sheet signal-${card.signal}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Before you send"
+      >
+        <span className="signal-label">{SIGNAL_LABEL[card.signal]}</span>
+
         {mode === 'disagree' ? (
           <DisagreePanel
             card={card}
@@ -31,31 +51,53 @@ export function Card({ card, charCap, onDecide, onContest }: Props) {
         ) : (
           <>
             {mode === 'card' && <MarkedText text={card.text} span={card.span} />}
-            {/* On the argument route, the question stays in view while the author rewrites. */}
-            {(mode === 'card' || !person) && (
-              <div className="card-copy">
-                {card.headline && <strong>{card.headline}</strong>}
-                <p>{card.body}</p>
-              </div>
+
+            {armB ? (
+              mode === 'card' && (
+                <div className="card-copy">
+                  <div className="suggestion">
+                    <span className="muted">Suggested version</span>
+                    <p>{card.suggestion}</p>
+                  </div>
+                  <p>{card.explanation}</p>
+                  <p className="fallible">I may be wrong about this.</p>
+                </div>
+              )
+            ) : (
+              // Arm A. On the argument route the question stays in view while rewriting.
+              (mode === 'card' || !person) && (
+                <div className="card-copy">
+                  {card.headline && <strong>{card.headline}</strong>}
+                  <p>{card.body}</p>
+                </div>
+              )
             )}
 
             {mode === 'card' ? (
               <div className="actions">
-                <button className="primary" onClick={() => onDecide('send_as_is')}>
+                {armB && (
+                  // Arm B's default: its own rewrite first. Send as is is always right below.
+                  <button className="primary" onClick={() => onDecide('accept_suggestion')}>
+                    Use this version
+                  </button>
+                )}
+                <button className={armB ? undefined : 'primary'} onClick={() => onDecide('send_as_is')}>
                   Send as is
                 </button>
-                <button onClick={() => setMode('revise')}>{person ? 'Rewrite it myself' : 'Revise'}</button>
+                <button onClick={() => setMode('revise')}>
+                  {armB || person ? 'Rewrite it myself' : 'Revise'}
+                </button>
                 <button onClick={() => onDecide('dont_send')}>Don't send</button>
               </div>
             ) : (
               <>
-                <textarea
-                  autoFocus
-                  value={revision}
-                  maxLength={charCap}
-                  rows={4}
-                  onChange={(e) => setRevision(e.target.value)}
-                />
+                <textarea autoFocus value={revision} maxLength={charCap} rows={4} onChange={(e) => setRevision(e.target.value)} />
+                {armB && revision === card.text && (
+                  // Editing the suggestion counts as the author's own rewrite, not an accept.
+                  <button className="link" onClick={() => setRevision(card.suggestion ?? card.text)}>
+                    Start from the suggestion
+                  </button>
+                )}
                 <div className="actions">
                   <button className="primary" disabled={!revision.trim()} onClick={() => onDecide('revise', revision.trim())}>
                     Send revision

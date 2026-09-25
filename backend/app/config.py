@@ -31,6 +31,9 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("CLASSIFIER_BACKEND", "RETHREAD_BACKEND"),
     )
     threshold: float = 0.75
+    # Unsupported claims fire far more often than the other signals, so they need more
+    # confidence before a card is shown (doc/meta/CLASSIFIER.md section 5).
+    threshold_unsupported: float = Field(default=0.80, ge=0, le=1)
     latency_budget_s: float = 2.5
     # How many of the room's preceding messages go to the classifier as context. 0 sends none:
     # the fallback if context does not fit the budget, and the comparison run. Outside 0 to 8
@@ -45,7 +48,10 @@ class Settings(BaseSettings):
     # 0 keeps verdicts repeatable (CLASSIFIER.md section 6). Some models on the proxy refuse 0;
     # a higher value lets them run, at the cost of the same message getting different verdicts.
     llm_temperature: float = 0.0
-    llm_json_mode: bool = True  # Ask for response_format JSON; turn off if the proxy refuses it.
+    llm_json_mode: bool = True
+    # Mark the system prompt as cacheable, so repeated checks read it from the provider's cache
+    # at a fraction of the cost. Measured through the HvA proxy; turn off if a model refuses it.
+    llm_prompt_cache: bool = True  # Ask for response_format JSON; turn off if the proxy refuses it.
     rethread_proxy_key: SecretStr | None = None
 
     # Storage mode. Both default to false: an unset variable keeps nothing.
@@ -59,9 +65,9 @@ class Settings(BaseSettings):
 
     # Testing switches. Both break rules on purpose and must stay off in real sessions:
     # DEBUG_CONSOLE shows message text and classifier results in the facilitator console;
-    # DEBUG_ALL_MODERATED makes every room moderated, so there is no comparison group.
+    # DEBUG_FORCE_ARM puts every room in one arm, to try one style on its own.
     debug_console: bool = False
-    debug_all_moderated: bool = False
+    debug_force_arm: Literal["arm_a", "arm_b"] | None = None
 
     # Stand-in for Keycloak until staff auth is wired up. Unset means staff routes are closed.
     staff_token: str | None = None
@@ -69,9 +75,9 @@ class Settings(BaseSettings):
     # Directory holding the built frontend, served in production. Unset in development.
     frontend_dist: str | None = None
 
-    @field_validator("rethread_proxy_key", mode="before")
+    @field_validator("rethread_proxy_key", "debug_force_arm", mode="before")
     @classmethod
-    def _blank_key_is_no_key(cls, value: object) -> object:
+    def _blank_is_unset(cls, value: object) -> object:
         return None if value == "" else value
 
     @model_validator(mode="after")

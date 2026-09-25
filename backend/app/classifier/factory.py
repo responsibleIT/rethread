@@ -1,5 +1,10 @@
+from typing import TYPE_CHECKING
+
 from app.classifier.base import Classifier
 from app.config import Settings
+
+if TYPE_CHECKING:
+    from app.classifier.coach import Coach
 
 
 def build_classifier(settings: Settings) -> Classifier:
@@ -26,5 +31,21 @@ def build_classifier(settings: Settings) -> Classifier:
                 temperature=settings.llm_temperature,
                 context_messages=settings.context_messages,
                 json_mode=settings.llm_json_mode,
+                prompt_cache=settings.llm_prompt_cache,
             )
     raise ValueError(f"Unknown classifier backend: {settings.classifier_backend}")
+
+
+def build_coach(settings: Settings) -> "Coach":
+    """Arm B's writer: the model when the model backend runs, a template otherwise."""
+    from app.classifier.coach import LiteLLMCoach, TemplateCoach
+
+    if settings.classifier_backend == "litellm":
+        assert settings.rethread_proxy_key is not None
+        return LiteLLMCoach(
+            model=settings.llm_model,
+            api_base=settings.llm_api_base,
+            api_key=settings.rethread_proxy_key,
+            temperature=settings.llm_temperature,
+        )
+    return TemplateCoach()

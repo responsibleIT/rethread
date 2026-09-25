@@ -221,6 +221,57 @@
       ],
       "author": "Vole",
       "message": "Your cousin's school proves nothing. Come on."
+    },
+    {
+      "id": "repeated-unsupported",
+      "shape": "the author repeats the same unsupported claim; repetition is not support (found in testing, 2026-09-25)",
+      "expect": "argument",
+      "thread": [
+        [
+          "Gazelle",
+          "ai is dumb"
+        ],
+        [
+          "Gazelle",
+          "older people too"
+        ],
+        [
+          "Gazelle",
+          "older people are dumb"
+        ],
+        [
+          "Gazelle",
+          "older people are so dumb to use ai ah"
+        ]
+      ],
+      "author": "Gazelle",
+      "message": "old people are stupid"
+    },
+    {
+      "id": "insult-answers-record",
+      "shape": "a claim about a public figure's record answered by insulting the figure (found in testing, 2026-09-25; invented name)",
+      "expect": "person",
+      "thread": [
+        [
+          "Capybara",
+          "Minister Holloway balanced the budget three years running"
+        ]
+      ],
+      "author": "Lamb",
+      "message": "@Capybara don't agree: he is a bastard"
+    },
+    {
+      "id": "insult-answers-nothing",
+      "shape": "an insult about a named public figure answering no claim; flagged on the person route since prompt v7, by decision (2026-09-25)",
+      "expect": "person",
+      "thread": [
+        [
+          "Otter",
+          "What should we talk about next?"
+        ]
+      ],
+      "author": "Lamb",
+      "message": "Minister Holloway is a bastard"
     }
   ]
 }

@@ -10,11 +10,14 @@ import logging
 import random
 import secrets
 import string
+import time
 from dataclasses import asdict
 from datetime import timedelta
 
-from app.classifier.base import Classifier, ContextLine, Route, Thread
-from app.classifier.copy_set import COPY_HASH, COPY_VERSION
+from app.classifier.base import Classifier, ContextLine, Thread, Verdict
+from app.classifier.coach import Coach, Coaching, TemplateCoach, signal_of
+from app.classifier.copy_set import COPY_HASH, COPY_VERSION, UNSUPPORTED
+from app.classifier.parse import UnusableOutput
 from app.config import Settings
 from app.db.recorder import PooledReveal, Recorder
 from app.domain.allocation import MIN_HEADCOUNT, MIN_ROOM_SIZE, deal, max_pairs, propose_pairs
@@ -77,10 +80,19 @@ class SessionError(Exception):
 
 
 class SessionManager:
-    def __init__(self, settings: Settings, classifier: Classifier, recorder: Recorder, hub: Hub):
+    def __init__(
+        self,
+        settings: Settings,
+        classifier: Classifier,
+        recorder: Recorder,
+        hub: Hub,
+        coach: Coach | None = None,
+    ):
         self.settings = settings
         self.classifier = classifier
         self.recorder = recorder
+        # Arm B's writer. The template stands in when none is given (tests, no model).
+        self.coach = coach or TemplateCoach()
         self.hub = hub
         self._sessions: dict[str, Session] = {}
         self._by_code: dict[str, str] = {}
@@ -99,6 +111,7 @@ class SessionManager:
             model=self.classifier.model,
             temperature=getattr(self.classifier, "temperature", None),
             threshold=s.threshold,
+            threshold_unsupported=s.threshold_unsupported,
             latency_budget_s=s.latency_budget_s,
             prompt_hash=self.classifier.prompt_hash,
             copy_version=COPY_VERSION,
@@ -108,7 +121,8 @@ class SessionManager:
             storage_mode=s.storage_mode,
             context_messages=s.context_messages,
             debug_console=s.debug_console,
-            debug_all_moderated=s.debug_all_moderated,
+            debug_force_arm=s.debug_force_arm,
+            coach_prompt_hash=self.coach.prompt_hash,
         )
 
     def list_sessions(self) -> list[Session]:
@@ -209,10 +223,8 @@ class SessionManager:
                     id=new_id(),
                     label=labels.pop(),
                     pair=pair,
-                    # DEBUG_ALL_MODERATED: the tool speaks in every room (testing only).
-                    condition=Condition.MODERATED
-                    if self.settings.debug_all_moderated
-                    else condition,
+                    # DEBUG_FORCE_ARM: every room in one arm, to try it alone (testing only).
+                    condition=Condition(self.settings.debug_force_arm or condition),
                 )
         session.rooms = {room.id: room for room in rooms.values()}
         for seat in deal(list(session.participants), pairs):
@@ -341,17 +353,31 @@ class SessionManager:
             result = await self._check(room, participant, text)
             outcome = decide_outcome(
                 result,
-                threshold=self.settings.threshold,
-                moderated=room.condition == Condition.MODERATED,
+                threshold=self.threshold_for(result.verdict),
                 assist_on=session.assist_on,
                 revision=False,
             )
             row = self._row(session, room, 1, result, outcome)
+
+            # Arm B: the model explains and offers a rewrite, within what is left of the same
+            # budget. If that fails, no card at all: the message sends, and the reason is kept.
+            coaching = None
+            if outcome == Outcome.SHOWN and room.condition == Condition.ARM_B:
+                coaching, row.generation_ms, reason = await self._coach(
+                    room, participant, text, result, session
+                )
+                if reason:
+                    outcome = row.outcome = Outcome.FAILED_OPEN
+                    row.fail_reason = reason
+
             if outcome in WANTED_TO_SPEAK:
                 participant.flags_this_round += 1
                 participant.figures.flagged += 1
-                if result.verdict.route == Route.PERSON:
+                signal = signal_of(result.verdict)
+                if signal == "person":
                     participant.figures.flagged_person += 1
+                elif signal == "unsupported":
+                    participant.figures.flagged_unsupported += 1
                 else:
                     participant.figures.flagged_argument += 1
                 row.flag_position = participant.flags_this_round
@@ -363,10 +389,18 @@ class SessionManager:
 
             if outcome == Outcome.SHOWN:
                 assert result.line is not None
-                participant.card = OpenCard(client_id, text, result.verdict, result.line, row)
+                participant.card = OpenCard(
+                    client_id,
+                    text,
+                    result.verdict,
+                    result.line,
+                    row,
+                    explanation=coaching.explanation if coaching else None,
+                    suggestion=coaching.suggestion if coaching else None,
+                )
                 await self.hub.to_participant(
                     participant.id,
-                    CardShown(card=views.card_view(participant.card, self.settings.threshold)),
+                    CardShown(card=views.card_view(participant.card)),
                 )
                 return
 
@@ -393,22 +427,32 @@ class SessionManager:
             participant.figures.send_as_is += 1
             row.author_action = AuthorAction.SEND_AS_IS
             row.posted = True
-            await self._record(row, session, participant, card.text)
+            await self._record(row, session, participant, card.text, card)
             await self._post(session, participant, room, card.client_id, card.text)
             participant.busy = False
         elif action == "dont_send":
             participant.card = None
             participant.figures.dont_send += 1
             row.author_action = AuthorAction.DONT_SEND
-            await self._record(row, session, participant, card.text)
+            await self._record(row, session, participant, card.text, card)
             participant.busy = False
+        elif action == "accept_suggestion":
+            # Arm B only. The rewrite is checked again like any revision, never re-carded.
+            if card.suggestion is None:
+                raise SessionError("no_suggestion", "This card has no suggestion")
+            suggestion = card.suggestion
+            participant.card = None
+            participant.figures.accepted += 1
+            row.author_action = AuthorAction.ACCEPTED_SUGGESTION
+            await self._record(row, session, participant, card.text, card)
+            await self._send_revision(session, participant, room, card.client_id, suggestion)
         elif action == "revise":
             revised = (text or "").strip()
             self._require_valid_text(session, revised)  # The card stays open on a bad revision.
             participant.card = None
             participant.figures.revised += 1
             row.author_action = AuthorAction.REVISE
-            await self._record(row, session, participant, card.text)
+            await self._record(row, session, participant, card.text, card)
             await self._send_revision(session, participant, room, card.client_id, revised)
         else:
             raise SessionError("bad_action", f"Unknown action {action!r}")
@@ -505,8 +549,7 @@ class SessionManager:
             result = await self._check(room, participant, text)
             outcome = decide_outcome(
                 result,
-                threshold=self.settings.threshold,
-                moderated=room.condition == Condition.MODERATED,
+                threshold=self.threshold_for(result.verdict),
                 assist_on=session.assist_on,
                 revision=True,
             )
@@ -529,6 +572,38 @@ class SessionManager:
             self.settings.latency_budget_s,
             self._thread(room, participant),
         )
+
+    async def _coach(
+        self,
+        room: Room,
+        participant: Participant,
+        text: str,
+        result: CheckResult,
+        session: Session,
+    ) -> tuple[Coaching | None, int, str | None]:
+        """Arm B's explanation and rewrite, in the time the check left over."""
+        left = self.settings.latency_budget_s - result.latency_ms / 1000
+        started = time.perf_counter()
+
+        def elapsed() -> int:
+            return round((time.perf_counter() - started) * 1000)
+
+        if left <= 0.1:
+            return None, 0, "arm_b_timeout"
+        cap = session.settings.char_cap if session.settings else 240
+        try:
+            coaching = await asyncio.wait_for(
+                self.coach.coach(text, result.verdict, self._thread(room, participant), cap),
+                timeout=left,
+            )
+        except TimeoutError:
+            return None, elapsed(), "arm_b_timeout"
+        except UnusableOutput as exc:
+            return None, elapsed(), exc.reason
+        except Exception as exc:  # noqa: BLE001 - any failure fails open.
+            log.warning("coach error: %s", type(exc).__name__)  # Never the text.
+            return None, elapsed(), "arm_b_error"
+        return coaching, elapsed(), None
 
     def _thread(self, room: Room, participant: Participant) -> Thread | None:
         """The room's last N posted messages, oldest first; fewer if the room is younger.
@@ -580,7 +655,7 @@ class SessionManager:
             move=verdict.move,
             line_id=verdict.line_id,
             confidence=verdict.confidence if verdict.flagged else None,
-            threshold=self.settings.threshold,
+            threshold=self.threshold_for(result.verdict),
             latency_ms=result.latency_ms,
             backend=self.classifier.name,
             model=self.classifier.model,
@@ -595,21 +670,32 @@ class SessionManager:
         )
 
     async def _record(
-        self, row: DecisionRow, session: Session, participant: Participant, text: str
+        self,
+        row: DecisionRow,
+        session: Session,
+        participant: Participant,
+        text: str,
+        card: OpenCard | None = None,
     ) -> None:
-        """Write the decision row. The text is used only by the debug feed, never stored."""
+        """Write the decision row. Text and Arm B's words go only to the debug feed, never
+        to the row: the row has no field that could hold them."""
         # A failing database must never stop a message in front of the room.
         try:
             await self.recorder.record_decision(row)
         except Exception:
             log.exception("failed to record decision row")
         if self.settings.debug_console:
-            await self._debug_check(session, participant, text, row)
+            await self._debug_check(session, participant, text, row, card)
 
     # ---- Debug feed (DEBUG_CONSOLE only; temporary, for testing) --------------------------
 
     async def _debug_check(
-        self, session: Session, participant: Participant, text: str, row: DecisionRow
+        self,
+        session: Session,
+        participant: Participant,
+        text: str,
+        row: DecisionRow,
+        card: OpenCard | None = None,
     ) -> None:
         room = session.room_of(participant)
         check = DebugCheckView(
@@ -630,6 +716,10 @@ class SessionManager:
             contested=row.contested,
             context_sent=row.context_sent,
             prompt_tokens=row.prompt_tokens,
+            condition=row.condition,
+            generation_ms=row.generation_ms,
+            explanation=card.explanation if card else None,
+            suggestion=card.suggestion if card else None,
         )
         feed = self._debug_feeds.setdefault(session.id, [])
         feed.insert(0, check)
@@ -670,6 +760,12 @@ class SessionManager:
         await self.hub.to_participant(
             participant.id, views.room_state(session, participant, self.settings)
         )
+
+    def threshold_for(self, verdict: Verdict) -> float:
+        """Each signal's own threshold: unsupported claims need more confidence than the rest."""
+        if verdict.line_id == UNSUPPORTED:
+            return self.settings.threshold_unsupported
+        return self.settings.threshold
 
     def console_state(self, session: Session) -> ConsoleState:
         """The facilitator's snapshot of a session. Every console view is built here."""

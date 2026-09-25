@@ -9,11 +9,11 @@ export function DebugBanner() {
   useEffect(() => {
     api.config().then(setConfig).catch(() => setConfig(null))
   }, [api])
-  if (!config || !(config.debug_console || config.debug_all_moderated)) return null
+  if (!config || !(config.debug_console || config.debug_force_arm)) return null
 
   const on = [
     config.debug_console && 'DEBUG_CONSOLE: message text is shown here',
-    config.debug_all_moderated && 'DEBUG_ALL_MODERATED: every room is moderated',
+    config.debug_force_arm && `DEBUG_FORCE_ARM: every room is in ${config.debug_force_arm}`,
   ].filter(Boolean)
   return (
     <div className="debug-banner" role="alert">

@@ -368,3 +368,42 @@
   margin-top: 2rem;
   font-weight: 600;
 }
+
+/* ---- Card colour by signal: three categories of equal weight, never a severity ----------- */
+
+.sheet.signal-argument { --signal: var(--signal-argument); }
+.sheet.signal-person { --signal: var(--signal-person); }
+.sheet.signal-unsupported { --signal: var(--signal-unsupported); }
+
+.sheet[class*='signal-'] {
+  border-top: 5px solid var(--signal);
+}
+
+.signal-label {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--signal);
+  text-transform: uppercase;
+}
+
+.sheet[class*='signal-'] mark {
+  background: color-mix(in srgb, var(--signal) 22%, transparent);
+}
+
+.card-copy .fallible {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.suggestion {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px dashed var(--signal);
+}
+
+.suggestion p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}

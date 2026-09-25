@@ -11,6 +11,10 @@
   --accent-text: #ffffff;
   --mark: #f3dd8a;
   --danger: #a33a2c;
+  /* Card signals: three hues read as categories, not a scale. No red, no traffic light. */
+  --signal-argument: #2f62a8;
+  --signal-person: #7a4aa0;
+  --signal-unsupported: #237a74;
   --radius: 12px;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
@@ -29,6 +33,9 @@
     --accent-text: #0f1f1a;
     --mark: #6b5a1c;
     --danger: #e0806f;
+    --signal-argument: #86aee8;
+    --signal-person: #c09ae0;
+    --signal-unsupported: #6cc4bc;
   }
 }
 

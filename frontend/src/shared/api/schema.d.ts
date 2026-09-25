@@ -234,10 +234,14 @@ export interface components {
             wanted_person: number;
             /** Wanted Argument */
             wanted_argument: number;
+            /** Wanted Unsupported */
+            wanted_unsupported: number;
             /** Shown */
             shown: number;
             /** Send As Is */
             send_as_is: number;
+            /** Accepted */
+            accepted: number;
             /** Revised */
             revised: number;
             /** Dont Send */
@@ -336,6 +340,14 @@ export interface components {
             context_sent: number;
             /** Prompt Tokens */
             prompt_tokens: number | null;
+            /** Condition */
+            condition: string;
+            /** Generation Ms */
+            generation_ms: number | null;
+            /** Explanation */
+            explanation: string | null;
+            /** Suggestion */
+            suggestion: string | null;
         };
         /**
          * FrozenConfig
@@ -353,6 +365,8 @@ export interface components {
             temperature: number | null;
             /** Threshold */
             threshold: number;
+            /** Threshold Unsupported */
+            threshold_unsupported: number;
             /** Latency Budget S */
             latency_budget_s: number;
             /** Context Messages */
@@ -371,8 +385,13 @@ export interface components {
             storage_mode: string;
             /** Debug Console */
             debug_console: boolean;
-            /** Debug All Moderated */
-            debug_all_moderated: boolean;
+            /** Debug Force Arm */
+            debug_force_arm: string | null;
+            /**
+             * Coach Prompt Hash
+             * @description Arm B's writer; null for the template.
+             */
+            coach_prompt_hash: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -405,11 +424,14 @@ export interface components {
         };
         /**
          * PooledRevealView
-         * @description Pooled by condition, never by room (OVERVIEW rule 17).
+         * @description Pooled by condition, never by room (OVERVIEW rule 17). Keys are "arm_a" and "arm_b";
+         *     sessions from before the two arms have "moderated" and "unmoderated".
          */
         PooledRevealView: {
-            moderated: components["schemas"]["ConditionTotalsView"];
-            unmoderated: components["schemas"]["ConditionTotalsView"];
+            /** Conditions */
+            conditions: {
+                [key: string]: components["schemas"]["ConditionTotalsView"];
+            };
         };
         /**
          * RoomCount
@@ -644,7 +666,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "send_as_is" | "revise" | "dont_send";
+            action: "send_as_is" | "accept_suggestion" | "revise" | "dont_send";
             /**
              * Text
              * @description The revised text, for `revise`.
@@ -678,10 +700,30 @@ export interface components {
              * @enum {string}
              */
             route: "person" | "argument";
+            /**
+             * Signal
+             * @enum {string}
+             */
+            signal: "person" | "argument" | "unsupported";
+            /**
+             * Arm
+             * @enum {string}
+             */
+            arm: "arm_a" | "arm_b";
             /** Headline */
             headline: string | null;
             /** Body */
             body: string;
+            /**
+             * Explanation
+             * @default null
+             */
+            explanation: string | null;
+            /**
+             * Suggestion
+             * @default null
+             */
+            suggestion: string | null;
             /** Move */
             move: string;
             /** Confidence */
@@ -792,8 +834,8 @@ export interface components {
          * @description Only on that person's own phone (OVERVIEW rule 12).
          */
         PersonalReveal: {
-            /** Moderated */
-            moderated: boolean;
+            /** Arm */
+            arm: string;
             /** Posted */
             posted: number;
             /** Flagged */
@@ -802,6 +844,10 @@ export interface components {
             flagged_person: number;
             /** Flagged Argument */
             flagged_argument: number;
+            /** Flagged Unsupported */
+            flagged_unsupported: number;
+            /** Accepted */
+            accepted: number;
             /** Send As Is */
             send_as_is: number;
             /** Revised */

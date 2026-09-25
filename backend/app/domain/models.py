@@ -17,8 +17,13 @@ from app.domain.decision import DecisionRow
 
 
 class Condition(StrEnum):
-    MODERATED = "moderated"
-    UNMODERATED = "unmoderated"
+    """Both arms have the tool; they differ in how it speaks (doc/meta/OVERVIEW.md section 3).
+
+    Sessions recorded before the change carry "moderated" / "unmoderated" in the log.
+    """
+
+    ARM_A = "arm_a"  # Plain: one fixed line, no rewrite.
+    ARM_B = "arm_b"  # Conversational: explains itself and offers a rewrite.
 
 
 class Phase(StrEnum):
@@ -62,6 +67,8 @@ class PersonalFigures:
     flagged: int = 0  # Times the tool spoke, or would have spoken.
     flagged_person: int = 0
     flagged_argument: int = 0
+    flagged_unsupported: int = 0
+    accepted: int = 0  # Arm B only: took the suggested rewrite.
     send_as_is: int = 0
     revised: int = 0
     dont_send: int = 0
@@ -76,6 +83,9 @@ class OpenCard:
     line: Line
     row: DecisionRow
     contested: bool = False
+    # Arm B only. Written by the model, shown to the author, never stored.
+    explanation: str | None = None
+    suggestion: str | None = None
 
 
 @dataclass

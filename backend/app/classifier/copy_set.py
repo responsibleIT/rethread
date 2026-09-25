@@ -11,7 +11,8 @@ from app.classifier.base import Route
 
 # v2: ids and set from doc/meta/CLASSIFIER.md section 4.
 # v3: plainer wording for arg_every_step.
-COPY_VERSION = "2026-09-v3"
+# v4: arg_unsupported, for claims stated with nothing behind them.
+COPY_VERSION = "2026-09-v4"
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,7 @@ LINES: dict[str, Line] = {
         Line(
             "arg_every_step", Route.ARGUMENT, None, "Is each step in this chain certain to happen?"
         ),
+        Line("arg_unsupported", Route.ARGUMENT, None, "What is this based on?"),
         Line(
             "arg_doing_the_work",
             Route.ARGUMENT,
@@ -45,6 +47,9 @@ LINES: dict[str, Line] = {
         ),
     ]
 }
+
+# The one argument line with its own threshold and its own colour on the card.
+UNSUPPORTED = "arg_unsupported"
 
 COPY_HASH = hashlib.sha256(
     json.dumps([asdict(line) for line in LINES.values()], sort_keys=True).encode()

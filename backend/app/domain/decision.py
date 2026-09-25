@@ -28,6 +28,7 @@ WANTED_TO_SPEAK = (
 class AuthorAction(StrEnum):
     POSTED = "posted"  # No card; the message went straight through.
     SEND_AS_IS = "send_as_is"
+    ACCEPTED_SUGGESTION = "accepted_suggestion"  # Arm B only: sent the model's rewrite.
     REVISE = "revise"
     DONT_SEND = "dont_send"
     DROPPED_AT_ROUND_END = "dropped_at_round_end"
@@ -58,5 +59,6 @@ class DecisionRow:
     context_messages: int = 0  # The CONTEXT_MESSAGES setting in force.
     context_sent: int = 0  # How many preceding messages actually went with this check.
     prompt_tokens: int | None = None  # Model backend only.
+    generation_ms: int | None = None  # Arm B only: time spent writing the explanation.
     store_participants: bool = False
     store_messages: bool = False

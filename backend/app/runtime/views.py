@@ -5,11 +5,11 @@ Each function here is where a privacy rule is enforced by what it leaves out.
 
 from dataclasses import asdict
 
+from app.classifier.coach import signal_of
 from app.config import Settings
 from app.db.recorder import PooledReveal
 from app.domain.allocation import MIN_HEADCOUNT, max_pairs, propose_pairs
 from app.domain.models import (
-    Condition,
     Message,
     Notice,
     OpenCard,
@@ -55,18 +55,22 @@ def notice_view(notice: Notice) -> NoticeView:
     return NoticeView(kind=notice.kind.value, pseudonym=notice.pseudonym, at=notice.at)
 
 
-def card_view(card: OpenCard, threshold: float) -> CardView:
+def card_view(card: OpenCard) -> CardView:
     line = card.line
     return CardView(
         client_id=card.client_id,
         text=card.text,
         span=card.verdict.span or "",
         route=line.route.value,
+        signal=signal_of(card.verdict),
+        arm=card.row.condition,
         headline=line.headline,
         body=line.body,
+        explanation=card.explanation,
+        suggestion=card.suggestion,
         move=card.verdict.move or "",
         confidence=card.verdict.confidence,
-        threshold=threshold,
+        threshold=card.row.threshold,  # The threshold actually applied to this signal.
     )
 
 
@@ -74,11 +78,13 @@ def personal_reveal(session: Session, participant: Participant) -> PersonalRevea
     room = session.room_of(participant)
     f = participant.figures
     return PersonalReveal(
-        moderated=room is not None and room.condition == Condition.MODERATED,
+        arm=room.condition.value if room else "",
         posted=f.posted,
         flagged=f.flagged,
         flagged_person=f.flagged_person,
         flagged_argument=f.flagged_argument,
+        flagged_unsupported=f.flagged_unsupported,
+        accepted=f.accepted,
         send_as_is=f.send_as_is,
         revised=f.revised,
         dont_send=f.dont_send,
@@ -90,8 +96,7 @@ def pooled_view(reveal: PooledReveal | None) -> PooledRevealView | None:
     if reveal is None:
         return None
     return PooledRevealView(
-        moderated=ConditionTotalsView(**asdict(reveal.moderated)),
-        unmoderated=ConditionTotalsView(**asdict(reveal.unmoderated)),
+        conditions={c: ConditionTotalsView(**asdict(t)) for c, t in reveal.conditions.items()},
     )
 
 
@@ -112,7 +117,7 @@ def room_state(session: Session, participant: Participant, settings: Settings) -
         latency_budget_s=settings.latency_budget_s,
         messages=[message_view(m) for m in room.messages] if room else [],
         # A reload never escapes a card: the open card comes back in the snapshot.
-        card=card_view(card, settings.threshold) if card else None,
+        card=card_view(card) if card else None,
         reveal=personal_reveal(session, participant) if session.phase == Phase.ENDED else None,
         typing=room.typing_pseudonyms(session.participants) if room else [],
         notices=[notice_view(n) for n in room.notices] if room else [],
