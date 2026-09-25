@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from app.classifier.base import Route, Verdict
-from app.classifier.coach import TemplateCoach, validate
+from app.classifier.coach import Coaching, TemplateCoach, validate
 from app.classifier.parse import UnusableOutput
 from app.domain.models import Condition
 from app.main import create_app
@@ -176,3 +176,28 @@ def test_only_arm_b_can_accept_a_suggestion(settings, staff_headers):
         receive(ws, "card")
         ws.send_text(json.dumps({"type": "card_decision", "action": "accept_suggestion"}))
         assert receive(ws, "error")["code"] == "no_suggestion"
+
+
+class BadRewriteCoach:
+    """Proposes a rewrite that is itself an attack, as the writer once did in testing."""
+
+    name, prompt_hash = "bad", None
+
+    async def coach(self, text, verdict, thread, char_cap):
+        return Coaching("You are making a claim nobody can check.", "You're an idiot anyway.")
+
+
+def test_the_tool_never_offers_a_rewrite_it_would_flag(settings, staff_headers):
+    with TestClient(create_app(settings)) as client, ExitStack() as stack:
+        manager, sockets, author, _ = start_forced(client, staff_headers, stack, "arm_b")
+        manager.coach = BadRewriteCoach()
+        ws = sockets[author]
+        ws.send_text(json.dumps({"type": "send_message", "client_id": "s", "text": FLAGGED}))
+        card = receive(ws, "card")["card"]
+        # The explanation still shows; the rewrite the classifier flags does not.
+        assert card["explanation"] and card["suggestion"] is None
+        ws.send_text(json.dumps({"type": "card_decision", "action": "dont_send"}))
+        ws.send_text(json.dumps({"type": "send_message", "client_id": "t", "text": ""}))
+        receive(ws, "error")
+    [row] = rows(settings)
+    assert row["suggestion_status"] == "self_flagged"

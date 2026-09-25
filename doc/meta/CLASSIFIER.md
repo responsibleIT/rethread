@@ -239,6 +239,15 @@ itself is borderline: alone it is flagged as false cause (`arg_doing_the_work`, 
 a serious point or in a joking thread it comes back clean. Non sequitur is not a move in the
 taxonomy; watch how often it comes up.
 
+**v9 (2026-09-26).** Found in testing: "As everyone in this room knows, China, this communist
+country, is destroying the world" was flagged only for the appeal to popularity, and Arm B's
+writer removed those words and offered the rest, which the author accepted and posted. The
+classifier rated the remaining sentence clean: its unsupported claim covered groups,
+categories and practices, and did not count a country. v9 adds countries, peoples,
+governments and institutions. On seven messages it flagged the four sweeping claims (China,
+America, the EU, big tech) and left alone the three that give a reason or mark a view; the
+harness stayed at 16 of 16.
+
 ### Arm B's writer
 
 Arm B's explanation and rewrite come from a second, separate model call
@@ -292,6 +301,15 @@ thought. It could be wrong", and a small "a thought from the tool" tag stays on 
 the authorship is not hidden. **Reverted the same day:** the first-person voice read strangely
 in testing, so the writer is back on v3 ("you"), inside the same bubble, with "You could say"
 and "Just a thought. It could be wrong."
+
+**Writer v5 and screening (2026-09-26).** The same case showed the writer applying its ethics
+to the flagged words only. `coach_v5.txt` tells it to read the rewrite on its own, as a whole,
+and return null if what remains is still a hostile, sweeping or unsupported judgement about a
+group, country, people, institution or person. Behind the prompt, the application now screens
+every suggestion through the classifier, with the same context and thresholds: **the tool
+never offers a sentence it would flag itself.** A flagged rewrite, or one whose check cannot
+finish in the time left, is withheld and recorded as `self_flagged`; the card shows the
+explanation only. This costs one more check, about a second, in Arm B when a rewrite exists.
 
 **Latency, measured 2026-09-25 through the proxy:** Arm A's check took about 1.1 s. Arm B's
 took 3.0 to 3.6 s in total: the same 1.1 s check plus about 2 s for the writer (Sonnet 4.6,

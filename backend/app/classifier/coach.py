@@ -29,8 +29,10 @@ from app.classifier.parse import UnusableOutput
 # v3: who said what. The author's own lines are marked, and the writer may not answer them as
 # if someone else had said them, or invent anyone's position.
 # v4: the explanation as the author's own first-person thought. Tried on 2026-09-26 and
-# reverted the same day: it read strangely. Back on v3, which speaks to the author as "you".
-COACH_VERSION = "coach_v3"
+# reverted the same day: it read strangely.
+# v5: v3 plus judging the rewrite as a whole (what remains after the fix must not itself be a
+# hostile or sweeping judgement), with countries, peoples, governments and institutions named.
+COACH_VERSION = "coach_v5"
 COACH_PROMPT = (Path(__file__).parent / "prompts" / f"{COACH_VERSION}.txt").read_text(
     encoding="utf-8"
 )
@@ -61,6 +63,7 @@ class Coaching:
     suggestion: str | None
     # offered: a rewrite is shown. declined: the writer offered none. withheld: the app
     # removed one that failed its checks (added support, too long, empty or unchanged).
+    # self_flagged: the classifier would have flagged the rewrite itself, so it is not offered.
     status: str = "offered"
 
 

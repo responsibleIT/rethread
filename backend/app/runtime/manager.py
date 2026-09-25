@@ -6,6 +6,7 @@ message text.
 """
 
 import asyncio
+import dataclasses
 import logging
 import secrets
 import string
@@ -616,7 +617,30 @@ class SessionManager:
         except Exception as exc:  # noqa: BLE001 - any failure fails open.
             log.warning("coach error: %s", type(exc).__name__)  # Never the text.
             return None, elapsed(), "arm_b_error"
+        if coaching.suggestion is not None:
+            coaching = await self._screen_suggestion(
+                room, participant, coaching, left - elapsed() / 1000
+            )
         return coaching, elapsed(), None
+
+    async def _screen_suggestion(
+        self, room: Room, participant: Participant, coaching: Coaching, left: float
+    ) -> Coaching:
+        """The tool never offers a sentence it would flag itself. The rewrite goes through the
+        same classifier, with the same context and thresholds; if it would get a card, or the
+        check cannot finish in time, the explanation is shown without it."""
+        withheld = dataclasses.replace(coaching, suggestion=None, status="self_flagged")
+        if left <= 0.1:
+            return withheld
+        result = await run_check(
+            self.classifier, coaching.suggestion or "", left, self._thread(room, participant)
+        )
+        verdict = result.verdict
+        if result.failed_open or (
+            verdict.flagged and verdict.confidence >= self.threshold_for(verdict)
+        ):
+            return withheld
+        return coaching
 
     def _thread(self, room: Room, participant: Participant) -> Thread | None:
         """The room's last N posted messages, oldest first; fewer if the room is younger.
