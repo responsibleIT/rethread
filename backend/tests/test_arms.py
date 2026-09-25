@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from app.classifier.base import Route, Verdict
-from app.classifier.coach import Coaching, TemplateCoach, validate
+from app.classifier.coach import TemplateCoach, validate
 from app.classifier.parse import UnusableOutput
 from app.domain.models import Condition
 from app.main import create_app
@@ -25,7 +25,7 @@ def start_forced(client, staff_headers, stack, arm: str):
     sockets = {t: connect(stack, client, t)[0] for t in tokens}
     client.post(
         f"/api/staff/sessions/{session['id']}/start",
-        json={"topic_id": topic["id"]},
+        json={"topic_id": topic["id"], "arms": [arm, arm]},
         headers=staff_headers,
     )
     for ws in sockets.values():
@@ -47,9 +47,7 @@ def rows(settings):
 @pytest.mark.parametrize(("threshold", "card"), [(0.80, True), (0.90, False)])
 def test_unsupported_claims_have_their_own_threshold(settings, staff_headers, threshold, card):
     """The pattern backend scores this 0.82; the general threshold stays 0.75 throughout."""
-    settings = settings.model_copy(
-        update={"debug_force_arm": "arm_a", "threshold_unsupported": threshold}
-    )
+    settings = settings.model_copy(update={"threshold_unsupported": threshold})
     with TestClient(create_app(settings)) as client, ExitStack() as stack:
         _, sockets, author, session = start_forced(client, staff_headers, stack, "arm_a")
         ws = sockets[author]
@@ -79,19 +77,43 @@ def test_unsupported_claims_have_their_own_threshold(settings, staff_headers, th
 
 
 def test_the_writers_output_is_checked():
-    assert validate("Why.", "A fair rewrite.", "The original.", 240) == Coaching(
-        "Why.", "A fair rewrite."
-    )
-    for explanation, suggestion in [
-        ("", "A rewrite."),
-        ("Why.", ""),
-        ("Why.", "The original."),  # Identical to what the author wrote.
-        ("Why.", "x" * 241),  # Over the character cap.
-        ("x" * 301, "A rewrite."),
-        (None, "A rewrite."),
-    ]:
+    offered = validate("Why.", "A fair rewrite.", "The original.", 240)
+    assert (offered.suggestion, offered.status) == ("A fair rewrite.", "offered")
+    # The writer may decline to offer a rewrite; the explanation still shows.
+    declined = validate("Why.", None, "The original.", 240)
+    assert (declined.suggestion, declined.status) == (None, "declined")
+    # A bad suggestion is withheld, not the whole card.
+    for suggestion in ("", "The original.", "x" * 241):
+        withheld = validate("Why.", suggestion, "The original.", 240)
+        assert (withheld.suggestion, withheld.status) == (None, "withheld")
+    # An unusable explanation still fails the card open.
+    for explanation in ("", "x" * 301, None):
         with pytest.raises(UnusableOutput):
-            validate(explanation, suggestion, "The original.", 240)
+            validate(explanation, "A rewrite.", "The original.", 240)
+
+
+@pytest.mark.parametrize(
+    "suggestion",
+    [
+        # Found in testing: the author offered nothing, the writer offered "the evidence".
+        "I don't think that argument holds up, the evidence still shows men are generally "
+        "physically stronger than women.",
+        "Studies show phones hurt grades.",
+        "Research says remote work lowers output.",
+        "About 70% of teachers want a ban.",
+        "Experts agree this is true.",
+    ],
+)
+def test_support_the_author_never_gave_is_withheld(suggestion):
+    text = "men are stronger than women and i can prove it"
+    coaching = validate("This makes a claim about a whole group.", suggestion, text, 240)
+    assert coaching.suggestion is None and coaching.status == "withheld"
+
+
+def test_words_the_author_used_themselves_are_allowed():
+    text = "men are stronger than women and i can prove it"
+    coaching = validate("Why.", "I think I can prove this about strength.", text, 240)
+    assert coaching.status == "offered"
 
 
 async def test_the_template_writer_suggests_something_different_that_fits():
@@ -120,7 +142,7 @@ class BrokenCoach:
     ("coach", "reason"), [(SlowCoach(), "arm_b_timeout"), (BrokenCoach(), "arm_b_unusable")]
 )
 def test_when_arm_b_cannot_write_there_is_no_card(settings, staff_headers, coach, reason):
-    settings = settings.model_copy(update={"debug_force_arm": "arm_b", "latency_budget_s": 0.3})
+    settings = settings.model_copy(update={"latency_budget_s": 0.3})
     with TestClient(create_app(settings)) as client, ExitStack() as stack:
         manager, sockets, author, _ = start_forced(client, staff_headers, stack, "arm_b")
         manager.coach = coach
@@ -135,7 +157,6 @@ def test_when_arm_b_cannot_write_there_is_no_card(settings, staff_headers, coach
 
 def test_arm_b_words_never_reach_logs_or_rows(settings, staff_headers, caplog):
     caplog.set_level(logging.DEBUG)
-    settings = settings.model_copy(update={"debug_force_arm": "arm_b"})
     with TestClient(create_app(settings)) as client, ExitStack() as stack:
         _, sockets, author, _ = start_forced(client, staff_headers, stack, "arm_b")
         ws = sockets[author]
@@ -148,7 +169,6 @@ def test_arm_b_words_never_reach_logs_or_rows(settings, staff_headers, caplog):
 
 
 def test_only_arm_b_can_accept_a_suggestion(settings, staff_headers):
-    settings = settings.model_copy(update={"debug_force_arm": "arm_a"})
     with TestClient(create_app(settings)) as client, ExitStack() as stack:
         _, sockets, author, _ = start_forced(client, staff_headers, stack, "arm_a")
         ws = sockets[author]

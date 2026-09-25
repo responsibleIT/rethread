@@ -25,7 +25,6 @@ class FrozenConfig(BaseModel):
     store_messages: bool
     storage_mode: str
     debug_console: bool
-    debug_force_arm: str | None
     coach_prompt_hash: str | None = Field(description="Arm B's writer; null for the template.")
 
 
@@ -47,7 +46,12 @@ class SessionCreated(BaseModel):
 
 class StartRequest(BaseModel):
     topic_id: int
-    pairs: int | None = Field(default=None, ge=1, description="Omit to use the proposal.")
+    arms: list[Literal["arm_a", "arm_b"]] | None = Field(
+        default=None,
+        min_length=1,
+        description="One arm per room, in room order. Omit for the proposed rooms, A and B "
+        "alternating.",
+    )
     # Omitted values fall back to the DEFAULT_* settings on the server.
     char_cap: int | None = Field(default=None, ge=40, le=2000)
     messages_per_person: int | None = Field(default=None, ge=1, le=100)

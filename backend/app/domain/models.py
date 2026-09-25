@@ -53,7 +53,7 @@ class TopicSnapshot:
 @dataclass(frozen=True)
 class RoundSettings:
     topic: TopicSnapshot
-    pairs: int
+    arms: tuple[str, ...]  # One per room, in room order.
     char_cap: int
     messages_per_person: int
     round_seconds: int
@@ -137,7 +137,7 @@ class Notice:
 class Room:
     id: str
     label: str
-    pair: int
+    index: int
     condition: Condition
     participant_ids: list[str] = field(default_factory=list)
     messages: list[Message] = field(default_factory=list)

@@ -8,7 +8,7 @@ from dataclasses import asdict
 from app.classifier.coach import signal_of
 from app.config import Settings
 from app.db.recorder import PooledReveal
-from app.domain.allocation import MIN_HEADCOUNT, max_pairs, propose_pairs
+from app.domain.allocation import MIN_HEADCOUNT, max_rooms, propose_rooms
 from app.domain.models import (
     Message,
     Notice,
@@ -137,14 +137,19 @@ def console_state(
         join_code=session.join_code,
         phase=session.phase.value,
         headcount=len(session.participants),
-        proposed_pairs=propose_pairs(len(session.participants)),
-        max_pairs=max_pairs(len(session.participants)),
+        proposed_rooms=propose_rooms(len(session.participants)),
+        max_rooms=max_rooms(len(session.participants)),
         min_headcount=MIN_HEADCOUNT,
         topic=topic_view(session.settings.topic if session.settings else None),
         remaining_seconds=session.remaining_seconds(),
         assist_on=session.assist_on,
         rooms=[
-            RoomCount(label=r.label, size=len(r.participant_ids), message_count=r.message_count)
+            RoomCount(
+                label=r.label,
+                arm=r.condition.value,
+                size=len(r.participant_ids),
+                message_count=r.message_count,
+            )
             for r in rooms
         ],
         reveal=pooled_view(reveal),

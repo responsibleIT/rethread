@@ -17,7 +17,7 @@ def run_short_round(client, staff_headers) -> str:
         sockets = [connect(stack, client, t)[0] for t in tokens]
         client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"]},
+            json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
             headers=staff_headers,
         )
         for i, ws in enumerate(sockets[:2]):

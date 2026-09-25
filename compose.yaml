@@ -32,9 +32,8 @@ services:
       DEFAULT_ROUND_MINUTES:
       DEFAULT_CHAR_CAP:
       DEFAULT_MESSAGES_PER_PERSON:
-      # Testing only: message text in the console, every room in one arm. Off unless set.
+      # Testing only: message text in the console. Off unless set.
       DEBUG_CONSOLE:
-      DEBUG_FORCE_ARM:
       # The model backend. Passed through from .env by name only: unset means the app's default.
       # Never write the key here; this file is committed.
       RETHREAD_PROXY_KEY:

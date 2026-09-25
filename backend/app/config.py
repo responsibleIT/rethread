@@ -65,9 +65,7 @@ class Settings(BaseSettings):
 
     # Testing switches. Both break rules on purpose and must stay off in real sessions:
     # DEBUG_CONSOLE shows message text and classifier results in the facilitator console;
-    # DEBUG_FORCE_ARM puts every room in one arm, to try one style on its own.
     debug_console: bool = False
-    debug_force_arm: Literal["arm_a", "arm_b"] | None = None
 
     # Stand-in for Keycloak until staff auth is wired up. Unset means staff routes are closed.
     staff_token: str | None = None
@@ -75,7 +73,7 @@ class Settings(BaseSettings):
     # Directory holding the built frontend, served in production. Unset in development.
     frontend_dist: str | None = None
 
-    @field_validator("rethread_proxy_key", "debug_force_arm", mode="before")
+    @field_validator("rethread_proxy_key", mode="before")
     @classmethod
     def _blank_is_unset(cls, value: object) -> object:
         return None if value == "" else value

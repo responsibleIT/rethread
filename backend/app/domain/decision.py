@@ -60,5 +60,6 @@ class DecisionRow:
     context_sent: int = 0  # How many preceding messages actually went with this check.
     prompt_tokens: int | None = None  # Model backend only.
     generation_ms: int | None = None  # Arm B only: time spent writing the explanation.
+    suggestion_status: str | None = None  # Arm B only: offered, declined or withheld.
     store_participants: bool = False
     store_messages: bool = False

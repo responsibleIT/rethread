@@ -26,7 +26,9 @@ export function Card({ card, charCap, onDecide, onContest }: Props) {
   const [revision, setRevision] = useState(card.text)
   const [contested, setContested] = useState(false)
   const person = card.route === 'person'
-  const armB = card.arm === 'arm_b' && card.suggestion != null
+  // Arm B always explains; it offers a rewrite only when an honest one exists.
+  const armB = card.arm === 'arm_b' && card.explanation != null
+  const suggestion = armB ? card.suggestion : null
 
   return (
     <div className="sheet-backdrop">
@@ -55,10 +57,12 @@ export function Card({ card, charCap, onDecide, onContest }: Props) {
             {armB ? (
               mode === 'card' && (
                 <div className="card-copy">
-                  <div className="suggestion">
-                    <span className="muted">Suggested version</span>
-                    <p>{card.suggestion}</p>
-                  </div>
+                  {suggestion && (
+                    <div className="suggestion">
+                      <span className="muted">Suggested version</span>
+                      <p>{suggestion}</p>
+                    </div>
+                  )}
                   <p>{card.explanation}</p>
                   <p className="fallible">I may be wrong about this.</p>
                 </div>
@@ -75,13 +79,13 @@ export function Card({ card, charCap, onDecide, onContest }: Props) {
 
             {mode === 'card' ? (
               <div className="actions">
-                {armB && (
+                {suggestion && (
                   // Arm B's default: its own rewrite first. Send as is is always right below.
                   <button className="primary" onClick={() => onDecide('accept_suggestion')}>
                     Use this version
                   </button>
                 )}
-                <button className={armB ? undefined : 'primary'} onClick={() => onDecide('send_as_is')}>
+                <button className={suggestion ? undefined : 'primary'} onClick={() => onDecide('send_as_is')}>
                   Send as is
                 </button>
                 <button onClick={() => setMode('revise')}>
@@ -92,9 +96,9 @@ export function Card({ card, charCap, onDecide, onContest }: Props) {
             ) : (
               <>
                 <textarea autoFocus value={revision} maxLength={charCap} rows={4} onChange={(e) => setRevision(e.target.value)} />
-                {armB && revision === card.text && (
+                {suggestion && revision === card.text && (
                   // Editing the suggestion counts as the author's own rewrite, not an accept.
-                  <button className="link" onClick={() => setRevision(card.suggestion ?? card.text)}>
+                  <button className="link" onClick={() => setRevision(suggestion)}>
                     Start from the suggestion
                   </button>
                 )}

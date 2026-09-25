@@ -40,13 +40,11 @@ export function FrozenConfigPanel() {
         <dd>
           {config.copy_version} · <code>{config.copy_hash}</code>
         </dd>
-        {(config.debug_console || config.debug_force_arm) && (
+        {config.debug_console && (
           <>
             <dt>Debug</dt>
             <dd className="warn">
-              {[config.debug_console && 'message text in console', config.debug_force_arm && `every room in ${config.debug_force_arm}`]
-                .filter(Boolean)
-                .join(' · ')}
+              message text in console
             </dd>
           </>
         )}

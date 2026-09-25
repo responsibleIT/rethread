@@ -43,7 +43,7 @@ anything else.
 | **Session** | One complete run: one topic, one allocation, one timed round, one reveal. Around seventy minutes of workshop contains two or three of them. |
 | **Round** | The timed discussion inside a session. Twelve minutes by default. One per session. |
 | **Room** | A group of five people discussing together. Everyone in a room sees the same thread. |
-| **Pair** | Two rooms on the same topic, one moderated and one not. Thirty people is three pairs. |
+| **Room** | A group discussing together, around five people and never fewer than two. The facilitator chooses how many rooms and which arm each one gets. (Until 25 September 2026 rooms came in pairs, one per condition.) |
 | **Arm** | How the tool speaks in a room. **Arm A, plain**: one fixed line, no rewrite. **Arm B, conversational**: explains itself in its own words, says it may be wrong, and offers a rewritten message. The tool speaks in every room; the arms differ in the card only. (Before 25 September 2026 the pair was moderated against unmoderated; old records carry those values.) |
 | **Pseudonym** | The made-up name a participant is given for one session. Assigned, never chosen, never linked to a person, gone when the session ends. |
 | **Check** | One pass of a message through the classifier before it is sent. Happens on every message in every room. |
@@ -97,11 +97,14 @@ When the facilitator judges the room is full, they press Start. This closes the 
 does three things at once:
 
 1. Counts who is present.
-2. Decides how many pairs to open, aiming at rooms of five.
-3. Deals people alternately into the Arm A and Arm B room of each pair.
+2. Opens the rooms the facilitator set on the start form: a number proposed at about five
+   people per room, never fewer than two per room, each with the arm the facilitator chose
+   for it (alternating A and B unless changed).
+3. Shuffles people and deals them round-robin into those rooms, so sizes differ by at most one.
 
-Participants choose nothing: not the topic, not the group, not the condition. The facilitator
-sees room sizes but never who is in which room.
+Participants choose nothing: not the topic, not the group, not the arm. The facilitator chose
+each room's arm and so knows it, and sees room sizes and message counts, but never who is in
+which room and never flag counts per room.
 
 ### The round
 
@@ -315,7 +318,7 @@ The system is configured rather than rebuilt. Everything below is a setting with
 | Parameter | Default | Note |
 |---|---|---|
 | Topic | chosen at Start | Picked on the fly, so the second session can respond to how the first one went. Frozen onto the session once chosen, so later edits to the library never rewrite what people actually read. |
-| Number of pairs | proposed from headcount | The app proposes, the facilitator can override. |
+| Rooms and their arms | proposed from headcount, A and B alternating | The app proposes about five per room; the facilitator can change the number (never below two per room) and each room's arm. |
 | Character cap | 240 | Forces the claim without the qualification. |
 | Messages per person | 8 | Makes people choose which point to make, and caps the loudest person in the room. |
 | Round length | 12 minutes | Compresses the endgame, where the sharpest exchanges happen. |

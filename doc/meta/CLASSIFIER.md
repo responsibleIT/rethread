@@ -241,6 +241,21 @@ rate can be read. The "may be wrong" sentence on the card is fixed text from the
 not something the model writes. With the fixed-pattern backends a template stands in, so Arm B
 can be tried without a proxy key. Nothing the writer produces is stored or logged.
 
+**Writer v2 (2026-09-25): ethics.** Found in testing: the writer turned a claim that men are
+stronger than women, offered with "i can prove it" and nothing else, into a polished sentence
+beginning "the evidence still shows". It made a demeaning claim more persuasive and supplied
+evidence the author never gave. `coach_v2.txt` adds a section on what the writer is for: a
+better discussion, never a stronger version of a demeaning or stereotyping message, no
+euphemisms that keep the same judgement about a group or person. Where the point of a message
+is itself such a judgement, it offers no rewrite (`"rewrite": null`). It may never add facts,
+numbers, studies, sources or phrases like "the evidence shows" on any route. Behind the prompt,
+the application withholds any suggestion that uses support words the author did not ("evidence",
+"studies", "research", "data", "experts", percentages and similar), and any that is empty,
+unchanged or over the cap; the card then shows the explanation without a rewrite. Each Arm B
+row records `suggestion_status`: offered, declined or withheld. On the test session's messages
+it declined to rewrite "men are weak" and "old people are stupid" and still offered rewrites
+for an ad hominem, a false dilemma and an unsupported claim about cyclists.
+
 **Latency, measured 2026-09-25 through the proxy:** Arm A's check took about 1.1 s. Arm B's
 took 3.0 to 3.6 s in total: the same 1.1 s check plus about 2 s for the writer (Sonnet 4.6,
 median 2.0 s, slowest 2.4 s over six calls). At a 2.5 s budget Arm B would time out on almost

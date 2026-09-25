@@ -92,7 +92,9 @@ export function SessionPage() {
               <tbody>
                 {state.rooms.map((r) => (
                   <tr key={r.label}>
-                    <td>Room {r.label}</td>
+                    <td>
+                      Room {r.label} <span className="muted">· {r.arm === 'arm_b' ? 'B conversational' : 'A plain'}</span>
+                    </td>
                     <td className="muted">{r.size} people</td>
                     <td className="num">{r.message_count}</td>
                   </tr>
@@ -149,8 +151,8 @@ function LobbyStart({ state, onError }: { state: ConsoleState; onError: (e: stri
     <StartForm
       topics={topics}
       headcount={state.headcount}
-      proposedPairs={state.proposed_pairs}
-      maxPairs={state.max_pairs}
+      proposedRooms={state.proposed_rooms}
+      maxRooms={state.max_rooms}
       minHeadcount={state.min_headcount}
       defaults={state.round_defaults}
       onStart={(body) => api.start(state.session_id, body).then(() => undefined).catch((e: Error) => onError(e.message))}

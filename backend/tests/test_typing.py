@@ -12,7 +12,7 @@ def start_round(client, staff_headers, stack):
     sockets = {t: connect(stack, client, t)[0] for t in tokens}
     client.post(
         f"/api/staff/sessions/{session['id']}/start",
-        json={"topic_id": topic["id"]},
+        json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
         headers=staff_headers,
     )
     for ws in sockets.values():
@@ -72,7 +72,7 @@ def test_several_writers_are_listed_together(client, staff_headers):
         # One pair of rooms of three, so a room has two writers and a reader.
         client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"], "pairs": 1},
+            json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
             headers=staff_headers,
         )
         for ws in sockets.values():

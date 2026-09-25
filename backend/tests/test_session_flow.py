@@ -77,7 +77,7 @@ def _run_full_round(stack, client, staff_headers, settings):
 
     started = client.post(
         f"/api/staff/sessions/{session['id']}/start",
-        json={"topic_id": topic["id"], "round_seconds": 60},
+        json={"topic_id": topic["id"], "round_seconds": 60, "arms": ["arm_a", "arm_b"]},
         headers=staff_headers,
     )
     assert started.status_code == 200
@@ -178,8 +178,8 @@ def _run_full_round(stack, client, staff_headers, settings):
         assert conn.execute(text("SELECT count(*) FROM stored_messages")).scalar() == 0
 
 
-def test_start_needs_two_people_per_room(client, staff_headers):
-    topic, session, _ = setup_session(client, staff_headers, people=3)
+def test_one_person_cannot_start(client, staff_headers):
+    topic, session, _ = setup_session(client, staff_headers, people=1)
     started = client.post(
         f"/api/staff/sessions/{session['id']}/start",
         json={"topic_id": topic["id"]},
@@ -188,14 +188,35 @@ def test_start_needs_two_people_per_room(client, staff_headers):
     assert started.status_code == 409
 
 
-def test_pairs_are_capped_to_keep_rooms_of_two(client, staff_headers):
+def test_two_people_make_one_room(client, staff_headers):
+    topic, session, _ = setup_session(client, staff_headers, people=2)
+    started = client.post(
+        f"/api/staff/sessions/{session['id']}/start",
+        json={"topic_id": topic["id"]},
+        headers=staff_headers,
+    ).json()
+    assert [(r["size"], r["arm"]) for r in started["rooms"]] == [(2, "arm_a")]
+
+
+def test_the_facilitator_chooses_each_rooms_arm(client, staff_headers):
     topic, session, _ = setup_session(client, staff_headers, people=5)
     started = client.post(
         f"/api/staff/sessions/{session['id']}/start",
-        json={"topic_id": topic["id"], "pairs": 2},
+        json={"topic_id": topic["id"], "arms": ["arm_b", "arm_b"]},
         headers=staff_headers,
     ).json()
+    assert [(r["label"], r["arm"]) for r in started["rooms"]] == [("A", "arm_b"), ("B", "arm_b")]
     assert sorted(r["size"] for r in started["rooms"]) == [2, 3]
+
+
+def test_rooms_below_two_people_are_refused(client, staff_headers):
+    topic, session, _ = setup_session(client, staff_headers, people=5)
+    started = client.post(
+        f"/api/staff/sessions/{session['id']}/start",
+        json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b", "arm_a"]},
+        headers=staff_headers,
+    )
+    assert started.status_code == 409
 
 
 def test_a_late_joiner_appears_in_the_room_members(client, staff_headers):
@@ -204,7 +225,7 @@ def test_a_late_joiner_appears_in_the_room_members(client, staff_headers):
         sockets = {t: connect(stack, client, t)[0] for t in tokens}
         client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"]},
+            json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
             headers=staff_headers,
         )
         for ws in sockets.values():
@@ -230,7 +251,7 @@ def test_a_sub_threshold_flag_shows_no_card(client, staff_headers):
         sockets = {t: connect(stack, client, t)[0] for t in tokens}
         client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"]},
+            json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
             headers=staff_headers,
         )
         for ws in sockets.values():
@@ -255,7 +276,7 @@ def test_the_reveal_splits_flags_by_route(client, staff_headers):
         sockets = {t: connect(stack, client, t)[0] for t in tokens}
         client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"]},
+            json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
             headers=staff_headers,
         )
         for ws in sockets.values():

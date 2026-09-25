@@ -7,10 +7,10 @@ message text.
 
 import asyncio
 import logging
-import random
 import secrets
 import string
 import time
+from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import timedelta
 
@@ -20,7 +20,7 @@ from app.classifier.copy_set import COPY_HASH, COPY_VERSION, UNSUPPORTED
 from app.classifier.parse import UnusableOutput
 from app.config import Settings
 from app.db.recorder import PooledReveal, Recorder
-from app.domain.allocation import MIN_HEADCOUNT, MIN_ROOM_SIZE, deal, max_pairs, propose_pairs
+from app.domain.allocation import MIN_HEADCOUNT, MIN_ROOM_SIZE, deal, max_rooms, propose_rooms
 from app.domain.check import CheckResult, decide_outcome, run_check
 from app.domain.decision import WANTED_TO_SPEAK, AuthorAction, DecisionRow, Outcome
 from app.domain.models import (
@@ -121,7 +121,6 @@ class SessionManager:
             storage_mode=s.storage_mode,
             context_messages=s.context_messages,
             debug_console=s.debug_console,
-            debug_force_arm=s.debug_force_arm,
             coach_prompt_hash=self.coach.prompt_hash,
         )
 
@@ -193,7 +192,7 @@ class SessionManager:
         session_id: str,
         topic: TopicSnapshot,
         *,
-        pairs: int | None,
+        arms: Sequence[str] | None = None,
         char_cap: int | None = None,
         messages_per_person: int | None = None,
         round_seconds: int | None = None,
@@ -207,34 +206,37 @@ class SessionManager:
                 "too_few",
                 f"At least {MIN_HEADCOUNT} people are needed: two rooms of {MIN_ROOM_SIZE}",
             )
-        pairs = min(pairs or propose_pairs(headcount), max_pairs(headcount))
+        # The facilitator's arms, one per room; if none are given, the proposed number of
+        # rooms, alternating A and B.
+        if arms is None:
+            arms = [
+                Condition.ARM_A if i % 2 == 0 else Condition.ARM_B
+                for i in range(propose_rooms(headcount))
+            ]
+        if not 1 <= len(arms) <= max_rooms(headcount):
+            raise SessionError(
+                "too_many_rooms",
+                f"{headcount} people make at most {max_rooms(headcount)} rooms "
+                f"of {MIN_ROOM_SIZE} or more",
+            )
         # Anything the facilitator left out comes from the DEFAULT_* settings.
         char_cap = char_cap or self.settings.default_char_cap
         messages_per_person = messages_per_person or self.settings.default_messages_per_person
         round_seconds = round_seconds or round(self.settings.default_round_minutes * 60)
 
-        # Labels are shuffled so that "Room A" says nothing about condition.
-        labels = list(string.ascii_uppercase[: pairs * 2])
-        random.SystemRandom().shuffle(labels)
-        rooms: dict[tuple[int, Condition], Room] = {}
-        for pair in range(pairs):
-            for condition in Condition:
-                rooms[(pair, condition)] = Room(
-                    id=new_id(),
-                    label=labels.pop(),
-                    pair=pair,
-                    # DEBUG_FORCE_ARM: every room in one arm, to try it alone (testing only).
-                    condition=Condition(self.settings.debug_force_arm or condition),
-                )
-        session.rooms = {room.id: room for room in rooms.values()}
-        for seat in deal(list(session.participants), pairs):
-            self._seat(
-                session.participants[seat.participant_id], rooms[(seat.pair, seat.condition)]
-            )
+        # Rooms are labelled in the order the facilitator listed them: they chose the arms,
+        # so the labels hide nothing.
+        rooms = [
+            Room(id=new_id(), label=string.ascii_uppercase[i], index=i, condition=Condition(arm))
+            for i, arm in enumerate(arms)
+        ]
+        session.rooms = {room.id: room for room in rooms}
+        for seat in deal(list(session.participants), len(rooms)):
+            self._seat(session.participants[seat.participant_id], rooms[seat.room])
 
         session.settings = RoundSettings(
             topic=topic,
-            pairs=pairs,
+            arms=tuple(Condition(a).value for a in arms),
             char_cap=char_cap,
             messages_per_person=messages_per_person,
             round_seconds=round_seconds,
@@ -369,6 +371,8 @@ class SessionManager:
                 if reason:
                     outcome = row.outcome = Outcome.FAILED_OPEN
                     row.fail_reason = reason
+                elif coaching:
+                    row.suggestion_status = coaching.status
 
             if outcome in WANTED_TO_SPEAK:
                 participant.flags_this_round += 1
@@ -720,6 +724,7 @@ class SessionManager:
             generation_ms=row.generation_ms,
             explanation=card.explanation if card else None,
             suggestion=card.suggestion if card else None,
+            suggestion_status=row.suggestion_status,
         )
         feed = self._debug_feeds.setdefault(session.id, [])
         feed.insert(0, check)

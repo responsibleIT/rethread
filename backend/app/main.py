@@ -48,12 +48,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.store_messages,
             classifier.name,
         )
-        if settings.debug_console or settings.debug_force_arm:
-            log.warning(
-                "DEBUG MODE: DEBUG_CONSOLE=%s DEBUG_FORCE_ARM=%s. Not for real sessions.",
-                settings.debug_console,
-                settings.debug_force_arm,
-            )
+        if settings.debug_console:
+            log.warning("DEBUG MODE: DEBUG_CONSOLE is on. Not for real sessions.")
         if not settings.staff_token:
             log.warning("STAFF_TOKEN is unset: the facilitator console is closed")
         yield

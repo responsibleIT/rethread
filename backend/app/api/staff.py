@@ -92,7 +92,7 @@ async def start_session(
         session = await manager.start(
             session_id,
             snapshot,
-            pairs=body.pairs,
+            arms=body.arms,
             char_cap=body.char_cap,
             messages_per_person=body.messages_per_person,
             round_seconds=body.round_seconds,

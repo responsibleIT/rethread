@@ -40,10 +40,10 @@ export function DebugChecks({ checks }: { checks: DebugCheck[] }) {
                 </td>
                 <td className="debug-text">
                   {c.text}
-                  {c.suggestion && (
+                  {c.explanation && (
                     <div className="muted">
                       <em>{c.explanation}</em>
-                      <br />→ {c.suggestion}
+                      <br />→ {c.suggestion ?? `no rewrite (${c.suggestion_status})`}
                     </div>
                   )}
                 </td>

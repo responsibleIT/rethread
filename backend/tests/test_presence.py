@@ -32,7 +32,7 @@ def test_leaving_and_coming_back_are_announced(client, staff_headers, no_grace):
         sockets = {t: connect(stack, client, t)[0] for t in tokens}
         client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"]},
+            json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
             headers=staff_headers,
         )
         for ws in sockets.values():
@@ -61,7 +61,7 @@ def test_a_short_drop_is_not_announced(client, staff_headers):
         sockets = {t: connect(stack, client, t)[0] for t in tokens}
         client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"]},
+            json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
             headers=staff_headers,
         )
         for ws in sockets.values():

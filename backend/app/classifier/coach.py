@@ -3,6 +3,11 @@
 It runs only after the classifier's verdict is final and a card will be shown in an Arm B
 room, so both arms get identical verdicts; the arms differ in the card layer only. What it
 writes is shown to the author and then discarded: it is never stored and never logged.
+
+The writer must never make a demeaning message more persuasive, and never add support the
+author did not give (prompts/coach_v2.txt). A rewrite is offered only where an honest one
+exists; the check below withholds any suggestion that brings in evidence language the author
+never used, whatever the prompt said.
 """
 
 import hashlib
@@ -20,13 +25,23 @@ from app.classifier.copy_set import UNSUPPORTED
 from app.classifier.parse import UnusableOutput
 from app.classifier.prompt import user_message
 
-COACH_VERSION = "coach_v1"
+# v2: an ethics section (no euphemisms for demeaning messages, may offer no rewrite) and no
+# added support on any route.
+COACH_VERSION = "coach_v2"
 COACH_PROMPT = (Path(__file__).parent / "prompts" / f"{COACH_VERSION}.txt").read_text(
     encoding="utf-8"
 )
 COACH_HASH = f"{COACH_VERSION}-{hashlib.sha256(COACH_PROMPT.encode()).hexdigest()[:12]}"
 MAX_EXPLANATION = 300
 _FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
+
+# Words that claim support. In a suggestion they are allowed only if the author used them too:
+# "the evidence shows" must never appear on the author's behalf.
+_SUPPORT = re.compile(
+    r"\b(evidence|studies|study|research|researchers|data|statistics?|proof|proven|proves?|"
+    r"science|scientific|scientists?|experts?|surveys?|well[- ]known|facts?)\b|\d+(?:[.,]\d+)?\s?%",
+    re.IGNORECASE,
+)
 
 KIND = {
     "person": "aimed at the person rather than their point",
@@ -37,10 +52,13 @@ KIND = {
 
 @dataclass(frozen=True)
 class Coaching:
-    """In memory only, for the length of one card."""
+    """In memory only, for the length of one card. The status is what gets recorded."""
 
     explanation: str
-    suggestion: str
+    suggestion: str | None
+    # offered: a rewrite is shown. declined: the writer offered none. withheld: the app
+    # removed one that failed its checks (added support, too long, empty or unchanged).
+    status: str = "offered"
 
 
 def signal_of(verdict: Verdict) -> str:
@@ -49,16 +67,33 @@ def signal_of(verdict: Verdict) -> str:
     return "person" if verdict.route == Route.PERSON else "argument"
 
 
+def added_support(suggestion: str, text: str) -> bool:
+    """True if the suggestion claims support (evidence, studies, numbers) the author did not."""
+    original = text.lower()
+    return any(m.group(0).lower() not in original for m in _SUPPORT.finditer(suggestion))
+
+
 def validate(explanation: object, suggestion: object, text: str, char_cap: int) -> Coaching:
-    """Anything off this contract makes the card fail open, like any other unusable output."""
-    if not isinstance(explanation, str) or not isinstance(suggestion, str):
+    """An unusable explanation makes the card fail open. A bad or dishonest suggestion is
+    withheld instead: the explanation still shows, without a rewrite to take."""
+    if not isinstance(explanation, str):
         raise UnusableOutput("arm_b_unusable")
-    explanation, suggestion = explanation.strip(), suggestion.strip()
+    explanation = explanation.strip()
     if not explanation or len(explanation) > MAX_EXPLANATION:
         raise UnusableOutput("arm_b_unusable")
-    if not suggestion or len(suggestion) > char_cap or suggestion == text.strip():
+    if suggestion is None:
+        return Coaching(explanation, None, "declined")
+    if not isinstance(suggestion, str):
         raise UnusableOutput("arm_b_unusable")
-    return Coaching(explanation, suggestion)
+    suggestion = suggestion.strip()
+    if (
+        not suggestion
+        or len(suggestion) > char_cap
+        or suggestion == text.strip()
+        or added_support(suggestion, text)
+    ):
+        return Coaching(explanation, None, "withheld")
+    return Coaching(explanation, suggestion, "offered")
 
 
 class Coach(Protocol):

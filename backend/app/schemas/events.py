@@ -115,12 +115,15 @@ class DebugCheckView(BaseModel):
     generation_ms: int | None
     explanation: str | None
     suggestion: str | None
+    suggestion_status: str | None
 
 
 class RoomCount(BaseModel):
-    """What the facilitator sees per room: its size and message count, nothing else."""
+    """What the facilitator sees per room: size, message count and the arm they chose for it.
+    Never flag counts, content or who is in it."""
 
     label: str
+    arm: str
     size: int
     message_count: int
 
@@ -223,8 +226,8 @@ class ConsoleState(BaseModel):
     join_code: str
     phase: Literal["lobby", "round", "ended"]
     headcount: int
-    proposed_pairs: int
-    max_pairs: int = Field(description="Most pairs that keep every room at two or more.")
+    proposed_rooms: int = Field(description="About five people per room.")
+    max_rooms: int = Field(description="Most rooms that keep every room at two or more.")
     min_headcount: int
     topic: TopicView | None
     remaining_seconds: int

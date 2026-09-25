@@ -136,7 +136,7 @@ def test_the_room_sends_what_exists_without_padding_and_nothing_leaks(
         sockets = {t: connect(stack, client, t)[0] for t in tokens}
         client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"]},
+            json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
             headers=staff_headers,
         )
         for ws in sockets.values():

@@ -13,7 +13,7 @@ from tests.test_session_flow import FLAGGED, connect, receive, setup_session
 
 def test_both_switches_are_off_by_default():
     settings = Settings(_env_file=None)
-    assert settings.debug_console is False and settings.debug_force_arm is None
+    assert settings.debug_console is False
 
 
 def test_without_the_switch_the_console_never_sees_text(client, staff_headers):
@@ -22,7 +22,7 @@ def test_without_the_switch_the_console_never_sees_text(client, staff_headers):
         sockets = [connect(stack, client, t)[0] for t in tokens]
         state = client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"]},
+            json={"topic_id": topic["id"], "arms": ["arm_a", "arm_b"]},
             headers=staff_headers,
         ).json()
         assert state["debug_checks"] is None
@@ -36,14 +36,14 @@ def test_without_the_switch_the_console_never_sees_text(client, staff_headers):
         assert console["debug_checks"] is None and "Fine." not in json.dumps(console)
 
 
-def test_debug_mode_forces_one_arm_and_feeds_the_console(settings, staff_headers):
-    settings = settings.model_copy(update={"debug_console": True, "debug_force_arm": "arm_b"})
+def test_debug_console_feeds_every_check_with_its_text(settings, staff_headers):
+    settings = settings.model_copy(update={"debug_console": True})
     with TestClient(create_app(settings)) as client, ExitStack() as stack:
         topic, session, tokens = setup_session(client, staff_headers, people=4)
         sockets = [connect(stack, client, t)[0] for t in tokens]
         client.post(
             f"/api/staff/sessions/{session['id']}/start",
-            json={"topic_id": topic["id"]},
+            json={"topic_id": topic["id"], "arms": ["arm_b", "arm_b"]},
             headers=staff_headers,
         )
         live = client.app.state.manager.get(session["id"])
@@ -68,4 +68,4 @@ def test_debug_mode_forces_one_arm_and_feeds_the_console(settings, staff_headers
         assert check["author_action"] == "dont_send"
 
         config = client.get("/api/staff/config", headers=staff_headers).json()
-        assert config["debug_console"] and config["debug_force_arm"] == "arm_b"
+        assert config["debug_console"]

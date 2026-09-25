@@ -14,7 +14,8 @@ const ROOM_KIND: Record<string, string> = {
 
 type RoundConfig = {
   topic?: { title?: string; proposition?: string }
-  pairs?: number
+  arms?: string[]
+  pairs?: number // Sessions from before rooms were chosen one by one.
   char_cap?: number
   messages_per_person?: number
   round_seconds?: number
@@ -62,9 +63,9 @@ export function HistoryDetailPage() {
             <dd>{formatDateTime(detail.ended_at)}</dd>
             <dt>Proposition</dt>
             <dd>{round.topic?.proposition ?? '—'}</dd>
-            <dt>People / pairs</dt>
+            <dt>People / rooms</dt>
             <dd>
-              {detail.headcount ?? '—'} / {round.pairs ?? '—'}
+              {detail.headcount ?? '—'} / {round.arms ? `${round.arms.length} (${round.arms.map((a) => (a === 'arm_b' ? 'B' : 'A')).join(' ')})` : round.pairs ? `${round.pairs * 2} (in pairs)` : '—'}
             </dd>
             <dt>Scarcity</dt>
             <dd>

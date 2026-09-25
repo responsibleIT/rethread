@@ -273,13 +273,16 @@ export interface components {
             phase: "lobby" | "round" | "ended";
             /** Headcount */
             headcount: number;
-            /** Proposed Pairs */
-            proposed_pairs: number;
             /**
-             * Max Pairs
-             * @description Most pairs that keep every room at two or more.
+             * Proposed Rooms
+             * @description About five people per room.
              */
-            max_pairs: number;
+            proposed_rooms: number;
+            /**
+             * Max Rooms
+             * @description Most rooms that keep every room at two or more.
+             */
+            max_rooms: number;
             /** Min Headcount */
             min_headcount: number;
             topic: components["schemas"]["TopicView"] | null;
@@ -348,6 +351,8 @@ export interface components {
             explanation: string | null;
             /** Suggestion */
             suggestion: string | null;
+            /** Suggestion Status */
+            suggestion_status: string | null;
         };
         /**
          * FrozenConfig
@@ -385,8 +390,6 @@ export interface components {
             storage_mode: string;
             /** Debug Console */
             debug_console: boolean;
-            /** Debug Force Arm */
-            debug_force_arm: string | null;
             /**
              * Coach Prompt Hash
              * @description Arm B's writer; null for the template.
@@ -435,11 +438,14 @@ export interface components {
         };
         /**
          * RoomCount
-         * @description What the facilitator sees per room: its size and message count, nothing else.
+         * @description What the facilitator sees per room: size, message count and the arm they chose for it.
+         *     Never flag counts, content or who is in it.
          */
         RoomCount: {
             /** Label */
             label: string;
+            /** Arm */
+            arm: string;
             /** Size */
             size: number;
             /** Message Count */
@@ -553,10 +559,10 @@ export interface components {
             /** Topic Id */
             topic_id: number;
             /**
-             * Pairs
-             * @description Omit to use the proposal.
+             * Arms
+             * @description One arm per room, in room order. Omit for the proposed rooms, A and B alternating.
              */
-            pairs?: number | null;
+            arms?: ("arm_a" | "arm_b")[] | null;
             /** Char Cap */
             char_cap?: number | null;
             /** Messages Per Person */
