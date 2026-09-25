@@ -3,7 +3,7 @@
 A facilitator can plant these in a rehearsal script and know exactly which card appears.
 """
 
-from app.classifier.base import Route, Verdict
+from app.classifier.base import Route, Thread, Verdict
 
 PLANTED: dict[str, Verdict] = {
     "you clearly haven't thought about this": Verdict(
@@ -46,7 +46,8 @@ class ScriptedClassifier:
     model = "planted-v1"
     prompt_hash = None
 
-    async def check(self, text: str) -> Verdict:
+    async def check(self, text: str, thread: Thread | None = None) -> Verdict:
+        # Context is ignored: patterns only ever look at the message itself.
         lowered = text.lower()
         for phrase, verdict in PLANTED.items():
             start = lowered.find(phrase)

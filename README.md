@@ -105,6 +105,13 @@ cd backend && uv run python -m app.classifier.probe --runs 20
 Read the slowest line, not the median. With a key set, `uv run pytest` also runs a live check
 that the same message gets the same verdict twice.
 
+The classifier also sees the room's last `CONTEXT_MESSAGES` messages (default 5; 0 turns it
+off). To compare settings, replay the fixed cases in `backend/eval/context_cases.json`:
+
+```sh
+cd backend && uv run python -m app.classifier.harness --n 0 5 --csv out.csv
+```
+
 ## Adding a classifier backend
 
 Implement the `Classifier` protocol in `backend/app/classifier/base.py` (an async

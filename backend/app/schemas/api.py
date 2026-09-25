@@ -16,6 +16,7 @@ class FrozenConfig(BaseModel):
     temperature: float | None = Field(description="Model backend only; null for the others.")
     threshold: float
     latency_budget_s: float
+    context_messages: int
     prompt_hash: str | None
     copy_version: str
     copy_hash: str

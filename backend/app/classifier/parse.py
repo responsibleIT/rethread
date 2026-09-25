@@ -17,9 +17,10 @@ _FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
 class UnusableOutput(Exception):
     """The model answered, but not with something we can act on."""
 
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, prompt_tokens: int | None = None):
         super().__init__(reason)
         self.reason = reason
+        self.prompt_tokens = prompt_tokens
 
 
 def parse_verdict(content: str | None) -> Verdict:

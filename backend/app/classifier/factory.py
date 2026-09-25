@@ -24,6 +24,7 @@ def build_classifier(settings: Settings) -> Classifier:
                 api_key=settings.rethread_proxy_key,
                 timeout_s=settings.latency_budget_s,
                 temperature=settings.llm_temperature,
+                context_messages=settings.context_messages,
                 json_mode=settings.llm_json_mode,
             )
     raise ValueError(f"Unknown classifier backend: {settings.classifier_backend}")

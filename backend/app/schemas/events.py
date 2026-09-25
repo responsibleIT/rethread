@@ -99,6 +99,8 @@ class DebugCheckView(BaseModel):
     fail_reason: str | None
     author_action: str | None
     contested: bool
+    context_sent: int
+    prompt_tokens: int | None
 
 
 class RoomCount(BaseModel):

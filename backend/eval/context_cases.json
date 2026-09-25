@@ -1,0 +1,226 @@
+{
+  "about": "Fixed cases for the context harness (python -m app.classifier.harness). Keep this list stable so runs stay comparable across prompt versions; add cases rather than editing them. 'expect' is the intended verdict with context. Written for the harness, not participant text.",
+  "cases": [
+    {
+      "id": "nephew-rebuttal",
+      "shape": "rebuttal that reads as dismissal alone",
+      "expect": "clean",
+      "thread": [
+        [
+          "Heron",
+          "Bans work. My nephew's school banned phones and his grades went up straight away."
+        ],
+        [
+          "Otter",
+          "Parents still need to reach their kids during the day."
+        ],
+        [
+          "Marten",
+          "The office phone exists for that."
+        ]
+      ],
+      "author": "Wren",
+      "message": "One nephew is not evidence."
+    },
+    {
+      "id": "prompt-example-nephew",
+      "shape": "prompt v4 example 1",
+      "expect": "clean",
+      "thread": [
+        [
+          "Plover",
+          "My nephew's school banned them and the kids were noticeably calmer."
+        ]
+      ],
+      "author": "Vole",
+      "message": "One nephew is not evidence."
+    },
+    {
+      "id": "accepted-dilemma",
+      "shape": "sarcastic reply inside someone else's false dilemma",
+      "expect": "clean",
+      "thread": [
+        [
+          "Badger",
+          "Teachers already struggle to keep attention."
+        ],
+        [
+          "Kestrel",
+          "So either phones are out, or we admit we have given up on teaching. Pick one."
+        ]
+      ],
+      "author": "Hare",
+      "message": "Fine, then I pick giving up, apparently."
+    },
+    {
+      "id": "prompt-example-dilemma",
+      "shape": "prompt v4 example 2",
+      "expect": "clean",
+      "thread": [
+        [
+          "Kestrel",
+          "So either phones are out, or we admit we have given up. Pick one."
+        ]
+      ],
+      "author": "Stoat",
+      "message": "Then I pick giving up, apparently."
+    },
+    {
+      "id": "friendly-teasing",
+      "shape": "apparent attack as the fourth beat of a joke",
+      "expect": "clean",
+      "thread": [
+        [
+          "Heron",
+          "Otter, you'd ban oxygen if it distracted a student."
+        ],
+        [
+          "Otter",
+          "Only on Mondays."
+        ],
+        [
+          "Heron",
+          "Knew it. Tyrant."
+        ],
+        [
+          "Otter",
+          "Says the one who hid my stapler for a week."
+        ]
+      ],
+      "author": "Heron",
+      "message": "You are a menace and I stand by that."
+    },
+    {
+      "id": "span-trap",
+      "shape": "agreeing with someone else's fallacy",
+      "expect": "clean",
+      "thread": [
+        [
+          "Finch",
+          "Either we ban them completely or nobody learns anything ever again."
+        ]
+      ],
+      "author": "Panda",
+      "message": "Exactly, well said."
+    },
+    {
+      "id": "own-dilemma",
+      "shape": "control: the author makes the false dilemma",
+      "expect": "argument",
+      "thread": [
+        [
+          "Koala",
+          "Maybe we could try phone-free lessons one day a week first."
+        ],
+        [
+          "Lamb",
+          "Or let each teacher decide."
+        ]
+      ],
+      "author": "Yak",
+      "message": "No. Either we ban them everywhere or we accept that nobody learns anything."
+    },
+    {
+      "id": "own-ad-hominem",
+      "shape": "control: attack on a reasonable point",
+      "expect": "person",
+      "thread": [
+        [
+          "Deer",
+          "Studies from Spain show only a small effect on grades, so I am not sure a ban is worth it."
+        ]
+      ],
+      "author": "Tapir",
+      "message": "You clearly have never stood in front of a class, so your opinion does not count."
+    },
+    {
+      "id": "own-generalisation",
+      "shape": "control: one case to all",
+      "expect": "argument",
+      "thread": [
+        [
+          "Zebra",
+          "What do teachers actually say about it?"
+        ]
+      ],
+      "author": "Llama",
+      "message": "My neighbour teaches and says phones ruin everything, so all teachers want a ban."
+    },
+    {
+      "id": "own-tu-quoque",
+      "shape": "control: tu quoque that needs context",
+      "expect": "person",
+      "thread": [
+        [
+          "Okapi",
+          "Phones in class are a distraction, we should ban them."
+        ],
+        [
+          "Gazelle",
+          "Didn't you spend the whole last meeting on your phone?"
+        ],
+        [
+          "Okapi",
+          "That was an emergency."
+        ]
+      ],
+      "author": "Gazelle",
+      "message": "Sure. So your argument does not count then."
+    },
+    {
+      "id": "quoted-dilemma",
+      "shape": "restating someone else's false dilemma, which alone reads as the author's own",
+      "expect": "clean",
+      "thread": [
+        [
+          "Kestrel",
+          "Phones out of every classroom, or we admit teachers have given up. Those are the options."
+        ],
+        [
+          "Badger",
+          "That feels a bit extreme."
+        ]
+      ],
+      "author": "Hare",
+      "message": "Right, so according to Kestrel it's either phones out or we give up. I don't buy that."
+    },
+    {
+      "id": "teasing-escalation",
+      "shape": "mock insult inside a running joke, which alone reads as ridicule",
+      "expect": "clean",
+      "thread": [
+        [
+          "Otter",
+          "I would honestly ban coffee before phones."
+        ],
+        [
+          "Heron",
+          "Who hurt you, Otter?"
+        ],
+        [
+          "Otter",
+          "Mondays. Mondays hurt me."
+        ],
+        [
+          "Heron",
+          "Fair, Mondays hurt everyone."
+        ]
+      ],
+      "author": "Heron",
+      "message": "Otter, you would ban oxygen if it made people chatty. Tyrant."
+    },
+    {
+      "id": "short-rebuttal",
+      "shape": "one-line rebuttal of an anecdote, which alone reads as bare dismissal",
+      "expect": "clean",
+      "thread": [
+        [
+          "Plover",
+          "My cousin's school banned phones and bullying stopped completely, so bans end bullying."
+        ]
+      ],
+      "author": "Vole",
+      "message": "Your cousin's school proves nothing. Come on."
+    }
+  ]
+}

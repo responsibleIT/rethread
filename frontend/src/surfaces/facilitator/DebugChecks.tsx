@@ -49,7 +49,12 @@ export function DebugChecks({ checks }: { checks: DebugCheck[] }) {
                   {c.fail_reason && <div className="warn">{c.fail_reason}</div>}
                 </td>
                 <td>{c.confidence != null ? `${c.confidence.toFixed(2)} / ${c.threshold.toFixed(2)}` : '—'}</td>
-                <td>{(c.latency_ms / 1000).toFixed(2)}s</td>
+                <td>
+                  {(c.latency_ms / 1000).toFixed(2)}s
+                  <div className="muted">
+                    {c.context_sent} ctx{c.prompt_tokens != null && ` · ${c.prompt_tokens} tok`}
+                  </div>
+                </td>
                 <td>
                   {c.author_action?.replace(/_/g, ' ') ?? '—'}
                   {c.contested && <div className="warn">disputed</div>}

@@ -1,7 +1,7 @@
 import re
 
 from app.classifier.copy_set import LINES
-from app.classifier.prompt import PROMPT_HASH, PROMPT_VERSION, SYSTEM_PROMPT
+from app.classifier.prompt import PROMPT_VERSION, SYSTEM_PROMPT, prompt_hash
 
 
 def test_the_prompt_offers_exactly_the_line_set():
@@ -21,7 +21,7 @@ def test_straw_man_is_never_offered():
 
 
 def test_hash_names_its_version():
-    assert PROMPT_HASH.startswith(f"{PROMPT_VERSION}-")
+    assert prompt_hash(5).startswith(f"{PROMPT_VERSION}-")
 
 
 def test_every_example_span_is_in_its_message():

@@ -332,6 +332,10 @@ export interface components {
             author_action: string | null;
             /** Contested */
             contested: boolean;
+            /** Context Sent */
+            context_sent: number;
+            /** Prompt Tokens */
+            prompt_tokens: number | null;
         };
         /**
          * FrozenConfig
@@ -351,6 +355,8 @@ export interface components {
             threshold: number;
             /** Latency Budget S */
             latency_budget_s: number;
+            /** Context Messages */
+            context_messages: number;
             /** Prompt Hash */
             prompt_hash: string | null;
             /** Copy Version */

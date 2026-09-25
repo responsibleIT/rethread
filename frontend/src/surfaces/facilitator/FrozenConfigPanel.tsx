@@ -32,6 +32,8 @@ export function FrozenConfigPanel() {
         <dd>{config.threshold}</dd>
         <dt>Latency budget</dt>
         <dd>{config.latency_budget_s}s</dd>
+        <dt>Context</dt>
+        <dd>{config.context_messages === 0 ? 'none, each message judged alone' : `last ${config.context_messages} messages in the room`}</dd>
         <dt>Copy set</dt>
         <dd>
           {config.copy_version} · <code>{config.copy_hash}</code>

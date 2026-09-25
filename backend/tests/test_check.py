@@ -13,7 +13,7 @@ class Fixed:
     def __init__(self, verdict: Verdict | None = None, delay: float = 0, error: bool = False):
         self.verdict, self.delay, self.error = verdict, delay, error
 
-    async def check(self, text: str) -> Verdict:
+    async def check(self, text: str, thread=None) -> Verdict:
         await asyncio.sleep(self.delay)
         if self.error:
             raise RuntimeError("boom")

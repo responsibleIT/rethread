@@ -55,5 +55,8 @@ class DecisionRow:
     posted: bool = False
     contested: bool = False
     flag_position: int | None = None  # Nth flag in this author's round; the person is not kept.
+    context_messages: int = 0  # The CONTEXT_MESSAGES setting in force.
+    context_sent: int = 0  # How many preceding messages actually went with this check.
+    prompt_tokens: int | None = None  # Model backend only.
     store_participants: bool = False
     store_messages: bool = False

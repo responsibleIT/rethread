@@ -114,6 +114,58 @@ the thesis. It is here because it is common in these topics and was otherwise in
 because anything says the model can detect it. Appeal to tradition has n = 6 behind it, which
 is noise. Watch both in the pilot.
 
+**v4 (2026-09-25).** Thread context. What changed and why:
+
+1. **A CONTEXT block, just before THE SPAN.** The model may now receive the room's preceding
+   messages under CONVERSATION SO FAR, then the message under MESSAGE TO JUDGE. The block
+   says the earlier messages exist only to show what the final one replies to, and that the
+   final message is the only thing judged.
+2. **The charitable reading paragraph is the substantive change**, not the mechanics.
+   "Context usually makes a message less suspicious, not more … Use the context to find
+   charitable readings. It is not there to help you find extra flags." Without it, more input
+   reliably produces more flags, which inverts the reason for adding context.
+3. **THE SPAN now says "the message being judged"** and forbids a span from the context. A
+   span that is found only in a context message fails open as `span_from_context`, counted
+   apart from `span_not_in_text`, because its rate is a finding.
+4. **Two examples where context turns a flag into a non-flag:** a one-line rebuttal of an
+   anecdote, and a sarcastic reply working inside a false dilemma somebody else built.
+5. **With no context block, v4 behaves as v3.** Replayed at `CONTEXT_MESSAGES=0` through
+   both prompts, all 13 harness cases got the same decision; two confidences moved by 0.01
+   to 0.03 because the prompt text itself changed. The prompt hash changes too, and it now
+   also covers the context setting, so rows recorded under v3 and v4, or under v4 at N=0 and
+   N=5, are distinguishable but not directly comparable unless `CONTEXT_MESSAGES` is compared
+   as well.
+
+The setting is `CONTEXT_MESSAGES`, default 5, allowed 0 to 8 (anything else refuses to start).
+It sends the room's last N posted messages, oldest first, with pseudonyms; fewer if the room is
+younger, never padded. The pinned topic is not sent. Zero sends no context block at all and
+the model receives the bare message text, exactly as before. Context text comes from memory,
+goes only to the model, and is never stored or logged. Every decision row records the setting
+in force, how many messages were actually sent, and the prompt's token count.
+
+**What the harness measured (Sonnet 4.6, temperature 0, 13 cases in
+`backend/eval/context_cases.json`):**
+
+- **Budget:** five messages of context add about 60 tokens to a prompt of about 2,700, since
+  the system prompt dominates. Median latency stayed near 1.0 s and the slowest check was
+  1.2 s at both N=0 and N=5, well inside 2.5 s. The default stays at 5.
+- **Spans:** none was taken from a context message, including a case built to tempt it.
+- **The v4 examples** come back not flagged with context, as required.
+- **The three shapes mostly did not need context with this model.** The correct rebuttal, the
+  reply inside someone else's dilemma and the friendly teasing were already judged clean at
+  N=0; the precision instructions in v3 do much of what context was meant to do. The case
+  where context mattered was a mock insult inside a running joke: flagged at 0.87 alone, 0.67
+  with context. At the committed threshold of 0.75 that is a card at N=0 and none at N=5.
+- **Controls held:** an author's own false dilemma, an ad hominem, a hasty generalisation and a
+  tu quoque that needs context to read were all still flagged at N=5.
+
+Thirteen cases written for the harness is enough to show the budget fits and nothing broke;
+it is not enough to say how much context improves precision. The pilot, compared at N=5 and
+N=0, is.
+
+Replay the cases with `uv run python -m app.classifier.harness --n 0 5 --csv out.csv`. Add
+cases rather than editing them, so runs stay comparable across prompt versions.
+
 ### Worked examples for the prompt
 
 The prompt includes five examples, deliberately weighted towards negatives, because the

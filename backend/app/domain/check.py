@@ -1,7 +1,9 @@
 """One pass of a message through the classifier, with every failure turned into fail open.
 
 Fail open (OVERVIEW rule 20): timeout, error, unusable output, or a span that is not the
-author's own words all mean the message sends unflagged and the reason is recorded.
+author's own words all mean the message sends unflagged and the reason is recorded. A span
+lifted from a context message is its own reason, span_from_context, because how often that
+happens with context switched on is a finding in itself.
 """
 
 import asyncio
@@ -9,7 +11,7 @@ import logging
 import time
 from dataclasses import dataclass
 
-from app.classifier.base import Classifier, Verdict
+from app.classifier.base import Classifier, Thread, Verdict
 from app.classifier.copy_set import LINES, Line
 from app.classifier.parse import UnusableOutput
 from app.domain.decision import Outcome
@@ -23,17 +25,22 @@ class CheckResult:
     line: Line | None
     latency_ms: int
     fail_reason: str | None = None
+    prompt_tokens: int | None = None
+    context_sent: int = 0  # How many preceding messages went with this check.
 
     @property
     def failed_open(self) -> bool:
         return self.fail_reason is not None
 
 
-def _validate(verdict: Verdict, text: str) -> tuple[Line | None, str | None]:
+def _validate(verdict: Verdict, text: str, thread: Thread | None) -> tuple[Line | None, str | None]:
     """Return the copy line for a flagged verdict, or a reason it is unusable."""
     if not verdict.flagged:
         return None, None
     if not verdict.span or verdict.span not in text:
+        # A card must never describe words the author did not write.
+        if verdict.span and thread and any(verdict.span in c.text for c in thread.before):
+            return None, "span_from_context"
         return None, "span_not_in_text"
     line = LINES.get(verdict.line_id or "")
     if line is None:
@@ -45,27 +52,33 @@ def _validate(verdict: Verdict, text: str) -> tuple[Line | None, str | None]:
     return line, None
 
 
-async def run_check(classifier: Classifier, text: str, budget_s: float) -> CheckResult:
+async def run_check(
+    classifier: Classifier, text: str, budget_s: float, thread: Thread | None = None
+) -> CheckResult:
     started = time.perf_counter()
+    sent = len(thread.before) if thread else 0
 
     def elapsed() -> int:
         return round((time.perf_counter() - started) * 1000)
 
     try:
-        verdict = await asyncio.wait_for(classifier.check(text), timeout=budget_s)
+        verdict = await asyncio.wait_for(classifier.check(text, thread), timeout=budget_s)
     except TimeoutError:
-        return CheckResult(Verdict.clean(), None, elapsed(), "timeout")
+        return CheckResult(Verdict.clean(), None, elapsed(), "timeout", context_sent=sent)
     except UnusableOutput as exc:
-        return CheckResult(Verdict.clean(), None, elapsed(), exc.reason)
+        return CheckResult(
+            Verdict.clean(), None, elapsed(), exc.reason, exc.prompt_tokens, context_sent=sent
+        )
     except Exception as exc:  # noqa: BLE001 - any classifier failure fails open.
         # Never log the message text: only the exception type.
         log.warning("classifier error: %s", type(exc).__name__)
-        return CheckResult(Verdict.clean(), None, elapsed(), "error")
+        return CheckResult(Verdict.clean(), None, elapsed(), "error", context_sent=sent)
 
-    line, reason = _validate(verdict, text)
+    tokens = verdict.prompt_tokens
+    line, reason = _validate(verdict, text, thread)
     if reason:
-        return CheckResult(Verdict.clean(), None, elapsed(), reason)
-    return CheckResult(verdict, line, elapsed())
+        return CheckResult(Verdict.clean(), None, elapsed(), reason, tokens, sent)
+    return CheckResult(verdict, line, elapsed(), None, tokens, sent)
 
 
 def decide_outcome(

@@ -26,6 +26,7 @@ services:
       # Frozen before the day; shown in the console, never editable there.
       THRESHOLD:
       LATENCY_BUDGET_S:
+      CONTEXT_MESSAGES:
       # What the start form opens with; editable per session.
       DEFAULT_ROUND_MINUTES:
       DEFAULT_CHAR_CAP:

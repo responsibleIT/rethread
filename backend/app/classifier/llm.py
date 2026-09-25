@@ -5,14 +5,15 @@ same verdict. A low max_tokens, because the answer is a small JSON object and a 
 worst case. The latency budget as the timeout. No streaming, since a partial verdict is useless.
 """
 
+import dataclasses
 import logging
 
 import litellm
 from pydantic import SecretStr
 
-from app.classifier.base import Verdict
-from app.classifier.parse import parse_verdict
-from app.classifier.prompt import PROMPT_HASH, SYSTEM_PROMPT
+from app.classifier.base import Thread, Verdict
+from app.classifier.parse import UnusableOutput, parse_verdict
+from app.classifier.prompt import SYSTEM_PROMPT, prompt_hash, user_message
 
 # Message text must never reach logs (OVERVIEW section 7). LiteLLM can log requests and
 # responses when verbose, so keep it quiet regardless of how logging is configured elsewhere.
@@ -25,7 +26,6 @@ MAX_TOKENS = 200
 
 class LiteLLMClassifier:
     name = "litellm"
-    prompt_hash = PROMPT_HASH
 
     def __init__(
         self,
@@ -36,15 +36,19 @@ class LiteLLMClassifier:
         timeout_s: float,
         temperature: float = 0.0,
         json_mode: bool = True,
+        context_messages: int = 0,
     ):
         self.model = model
         self._api_base = api_base
         self._api_key = api_key
         self._timeout_s = timeout_s
         self.temperature = temperature
+        # How many preceding messages this configuration sends; part of the prompt hash.
+        self.context_messages = context_messages
+        self.prompt_hash = prompt_hash(context_messages)
         self._json_mode = json_mode
 
-    async def check(self, text: str) -> Verdict:
+    async def check(self, text: str, thread: Thread | None = None) -> Verdict:
         extra = {"response_format": {"type": "json_object"}} if self._json_mode else {}
         try:
             response = await litellm.acompletion(
@@ -53,7 +57,7 @@ class LiteLLMClassifier:
                 api_key=self._api_key.get_secret_value(),
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": text},
+                    {"role": "user", "content": user_message(text, thread)},
                 ],
                 temperature=self.temperature,
                 max_tokens=MAX_TOKENS,
@@ -64,4 +68,11 @@ class LiteLLMClassifier:
         except litellm.Timeout:
             # Recorded as a timeout, not as an error (CLASSIFIER.md section 7).
             raise TimeoutError from None
-        return parse_verdict(response.choices[0].message.content)
+        usage = getattr(response, "usage", None)
+        tokens = getattr(usage, "prompt_tokens", None)
+        try:
+            verdict = parse_verdict(response.choices[0].message.content)
+        except UnusableOutput as exc:
+            exc.prompt_tokens = tokens
+            raise
+        return dataclasses.replace(verdict, prompt_tokens=tokens)

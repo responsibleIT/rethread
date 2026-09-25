@@ -13,7 +13,7 @@ import string
 from dataclasses import asdict
 from datetime import timedelta
 
-from app.classifier.base import Classifier, Route
+from app.classifier.base import Classifier, ContextLine, Route, Thread
 from app.classifier.copy_set import COPY_HASH, COPY_VERSION
 from app.config import Settings
 from app.db.recorder import PooledReveal, Recorder
@@ -106,6 +106,7 @@ class SessionManager:
             store_participants=s.store_participants,
             store_messages=s.store_messages,
             storage_mode=s.storage_mode,
+            context_messages=s.context_messages,
             debug_console=s.debug_console,
             debug_all_moderated=s.debug_all_moderated,
         )
@@ -337,7 +338,7 @@ class SessionManager:
         await self._set_typing(session, room, participant, False)
         participant.busy = True
         try:
-            result = await self._check(text)
+            result = await self._check(room, participant, text)
             outcome = decide_outcome(
                 result,
                 threshold=self.settings.threshold,
@@ -501,7 +502,7 @@ class SessionManager:
     ) -> None:
         """A revision is checked again but never shows a second card (OVERVIEW rule 21)."""
         try:
-            result = await self._check(text)
+            result = await self._check(room, participant, text)
             outcome = decide_outcome(
                 result,
                 threshold=self.settings.threshold,
@@ -521,8 +522,24 @@ class SessionManager:
         finally:
             participant.busy = False
 
-    async def _check(self, text: str) -> CheckResult:
-        return await run_check(self.classifier, text, self.settings.latency_budget_s)
+    async def _check(self, room: Room, participant: Participant, text: str) -> CheckResult:
+        return await run_check(
+            self.classifier,
+            text,
+            self.settings.latency_budget_s,
+            self._thread(room, participant),
+        )
+
+    def _thread(self, room: Room, participant: Participant) -> Thread | None:
+        """The room's last N posted messages, oldest first; fewer if the room is younger.
+
+        Read from memory and sent to the classifier only: never stored, never logged.
+        """
+        n = self.settings.context_messages
+        if n == 0:
+            return None
+        before = tuple(ContextLine(m.pseudonym, m.text) for m in room.messages[-n:])
+        return Thread(author=participant.pseudonym, before=before)
 
     async def _post(
         self, session: Session, participant: Participant, room: Room, client_id: str, text: str
@@ -570,6 +587,9 @@ class SessionManager:
             prompt_hash=self.classifier.prompt_hash,
             copy_hash=COPY_HASH,
             fail_reason=result.fail_reason,
+            context_messages=self.settings.context_messages,
+            context_sent=result.context_sent,
+            prompt_tokens=result.prompt_tokens,
             store_participants=self.settings.store_participants,
             store_messages=self.settings.store_messages,
         )
@@ -608,6 +628,8 @@ class SessionManager:
             fail_reason=row.fail_reason,
             author_action=row.author_action.value if row.author_action else None,
             contested=row.contested,
+            context_sent=row.context_sent,
+            prompt_tokens=row.prompt_tokens,
         )
         feed = self._debug_feeds.setdefault(session.id, [])
         feed.insert(0, check)

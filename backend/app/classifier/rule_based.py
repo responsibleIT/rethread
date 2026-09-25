@@ -8,7 +8,7 @@ purpose, so the suppression path gets exercised too.
 import re
 from dataclasses import dataclass
 
-from app.classifier.base import Route, Verdict
+from app.classifier.base import Route, Thread, Verdict
 
 
 @dataclass(frozen=True)
@@ -94,7 +94,8 @@ class RuleBasedClassifier:
     model = "regex-v1"
     prompt_hash = None
 
-    async def check(self, text: str) -> Verdict:
+    async def check(self, text: str, thread: Thread | None = None) -> Verdict:
+        # Context is ignored: patterns only ever look at the message itself.
         best: tuple[Rule, re.Match[str]] | None = None
         for rule in RULES:
             match = rule.pattern.search(text)

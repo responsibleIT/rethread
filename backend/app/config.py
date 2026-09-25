@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     )
     threshold: float = 0.75
     latency_budget_s: float = 2.5
+    # How many of the room's preceding messages go to the classifier as context. 0 sends none:
+    # the fallback if context does not fit the budget, and the comparison run. Outside 0 to 8
+    # the app refuses to start rather than clamping (doc/meta/CLASSIFIER.md section 3).
+    context_messages: int = Field(default=5, ge=0, le=8)
 
     # The model backend (litellm). The key only ever comes from the environment.
     # Not Opus 4.8 as first planned: on the HvA proxy it refuses temperature 0 and ran over the

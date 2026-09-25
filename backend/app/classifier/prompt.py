@@ -1,19 +1,47 @@
-"""The system prompt for the model backend, loaded from a versioned file.
+"""The system prompt for the model backend, and the user message sent with it.
 
-To change the prompt, add a new file (v2.txt) and point PROMPT_VERSION at it, rather than
-editing v1.txt in place. The hash is recorded on every decision row, so a session run under v1
-stays distinguishable from one run under v2.
+The prompt is loaded from a versioned file. To change it, add a new file and point
+PROMPT_VERSION at it, rather than editing an old one: old versions are the record of what ran.
+
+v2: describes each person-side move and separates ridicule from harmless sarcasm.
+v3: appeal to tradition moves to the argument side; appeal to popularity is added.
+v4: context handling. The model may see the room's preceding messages, and is told to use
+    them only to find charitable readings. With no context it behaves as v3.
+See doc/meta/CLASSIFIER.md section 3 for the reasons behind each version.
 """
 
 import hashlib
 from pathlib import Path
 
-# v2: describes each person-side move and separates ridicule from harmless sarcasm, after v1
-# missed sarcastic ridicule and softer appeals to tradition (doc/meta/CLASSIFIER.md section 3).
-PROMPT_VERSION = "v3"
+from app.classifier.base import Thread
+
+PROMPT_VERSION = "v4"
 
 SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.txt").read_text(
     encoding="utf-8"
 )
 
-PROMPT_HASH = f"{PROMPT_VERSION}-{hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:12]}"
+CONTEXT_HEADER = "CONVERSATION SO FAR (context only, do not judge these)"
+JUDGE_HEADER = "MESSAGE TO JUDGE"
+
+
+def prompt_hash(context_messages: int) -> str:
+    """Covers the prompt text and the context setting, so a run with five messages of
+    context and a run with none are distinguishable from the configuration record alone."""
+    material = f"{SYSTEM_PROMPT}\ncontext_messages={context_messages}"
+    return f"{PROMPT_VERSION}-{hashlib.sha256(material.encode()).hexdigest()[:12]}"
+
+
+def user_message(text: str, thread: Thread | None) -> str:
+    """The message as the model receives it.
+
+    With no preceding messages this is the bare text, exactly as before context existed. With
+    some, the room's recent lines come first, oldest first, then the message to judge, each
+    with its author's pseudonym, because who said what to whom is what tu quoque turns on.
+    """
+    if thread is None or not thread.before:
+        return text
+    lines = [CONTEXT_HEADER]
+    lines += [f"{line.pseudonym}: {line.text}" for line in thread.before]
+    lines += ["", JUDGE_HEADER, f"{thread.author}: {text}"]
+    return "\n".join(lines)
