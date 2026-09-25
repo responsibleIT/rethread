@@ -248,6 +248,36 @@ governments and institutions. On seven messages it flagged the four sweeping cla
 America, the EU, big tech) and left alone the three that give a reason or mark a view; the
 harness stayed at 16 of 16.
 
+**v10, a candidate (2026-09-26), not running.** From v6 on, almost every change patched one
+reported case: lists of subjects that kept growing (group, category, practice, country,
+people, government, institution), a special clause for politicians, four exceptions for
+tone, three separate context rules. The prompt tripled in length while the harness score
+stayed flat, and each fix was tested on the case that caused it plus a harness written by the
+same hand and extended from the same complaints. v10 rewrites the classifier prompt from
+principles: the person route and unsupported claims defined by the shape of the move rather
+than lists of subjects; one sentence on tone; one context principle (context clears a
+message only when it answers another person's specific point and that changes what it
+means; a heated, joking, repetitive or slogan-like exchange never does, nor do the author's
+own earlier lines unless one gave the missing reason); examples rebalanced by category, with
+subjects unrelated to the harness. It is 11% shorter.
+
+On the sets built from the reported cases it scored a little lower than v9 (harness 14 of 16
+against 16; standalone 25 of 27 against 27), closed one of the three known gaps, and put
+"old people are stupid" on the person route rather than the argument route. Those sets carry
+v9's home advantage, so they cannot decide between the two. The deciding test is the
+labelled set below. v10 should replace v9 only if it does better there.
+
+### Judging on real messages
+
+`python -m app.classifier.labelling export` writes the messages stored in development
+sessions (476 from 24 and 25 September) to `backend/eval/private/labelling.csv`, with the
+room's earlier messages as context and empty columns for a person to fill in: flag, kind and a
+note. The tool's own verdict is left out so it cannot steer the labelling. `score --prompts
+v9 v10` then compares versions with those labels: agreement, flags caught, false alarms, and
+whether the kind matched, by row number only. The sheet holds participants' messages and is
+ignored by git. Labels from someone who did not write the prompts are worth more than the
+author's.
+
 ### Arm B's writer
 
 Arm B's explanation and rewrite come from a second, separate model call
@@ -499,6 +529,11 @@ means for anything already recorded.
 - **Non sequitur is not in the taxonomy.** A conclusion that simply does not follow ("if errors
   increase then ai is good") is flagged alone only by stretching false cause, and comes back
   clean in context. Also kept in the harness as a known gap.
+
+- **A thread of slogans lowers the guard.** "DRUGS kill people" is itself borderline (0.55 alone:
+  widely held, but sweeping). After a run of one-line claims by several people ("… is the real
+  enemy", "… kill people") it came back clean. Most of that context was someone else's, so
+  leaving out the author's own lines would not have caught it; the leniency is broader.
 
 The harness reports known gaps on their own line ("known gaps closed 0/2"), so they do not
 look like new breaks and a version that closes one shows up at once.

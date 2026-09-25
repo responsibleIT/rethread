@@ -25,19 +25,26 @@ from app.classifier.base import Thread
 
 PROMPT_VERSION = "v9"
 
-SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.txt").read_text(
-    encoding="utf-8"
-)
+PROMPTS = Path(__file__).parent / "prompts"
+
+
+def load_prompt(version: str) -> str:
+    """A prompt version by name (v1 to v10), for comparisons; the app runs PROMPT_VERSION."""
+    return (PROMPTS / f"{version}.txt").read_text(encoding="utf-8")
+
+
+SYSTEM_PROMPT = load_prompt(PROMPT_VERSION)
 
 CONTEXT_HEADER = "CONVERSATION SO FAR (context only, do not judge these)"
 JUDGE_HEADER = "MESSAGE TO JUDGE"
 
 
-def prompt_hash(context_messages: int) -> str:
+def prompt_hash(context_messages: int, version: str = PROMPT_VERSION) -> str:
     """Covers the prompt text and the context setting, so a run with five messages of
     context and a run with none are distinguishable from the configuration record alone."""
-    material = f"{SYSTEM_PROMPT}\ncontext_messages={context_messages}"
-    return f"{PROMPT_VERSION}-{hashlib.sha256(material.encode()).hexdigest()[:12]}"
+    text = SYSTEM_PROMPT if version == PROMPT_VERSION else load_prompt(version)
+    material = f"{text}\ncontext_messages={context_messages}"
+    return f"{version}-{hashlib.sha256(material.encode()).hexdigest()[:12]}"
 
 
 def user_message(text: str, thread: Thread | None) -> str:

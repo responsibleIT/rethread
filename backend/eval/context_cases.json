@@ -312,6 +312,32 @@
       ],
       "author": "Manatee",
       "message": "if ai is added then errors can increase, if errors increase then ai is good"
+    },
+    {
+      "id": "slogan-thread",
+      "shape": "a bare sweeping claim in a run of one-line slogans by several people",
+      "known_gap": "Flagged alone as an unsupported claim, but only at 0.55; clean after a thread of similar slogans, most of them by someone else. Found in testing, 2026-09-26.",
+      "expect": "argument",
+      "thread": [
+        [
+          "Elephant",
+          "the worst country is the one that started it"
+        ],
+        [
+          "Marmot",
+          "@Elephant they are the real enemy"
+        ],
+        [
+          "Marmot",
+          "that government kills people"
+        ],
+        [
+          "Elephant",
+          "ai kill people"
+        ]
+      ],
+      "author": "Elephant",
+      "message": "DRUGS kill people"
     }
   ]
 }

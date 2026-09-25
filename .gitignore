@@ -16,3 +16,6 @@ dist/
 
 # Generated from the backend; regenerate with `npm run gen:api`.
 frontend/openapi.json
+
+# Labelling sheets hold participants' messages: never commit them.
+backend/eval/private/

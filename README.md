@@ -112,6 +112,16 @@ off). To compare settings, replay the fixed cases in `backend/eval/context_cases
 cd backend && uv run python -m app.classifier.harness --n 0 5 --csv out.csv
 ```
 
+To judge prompt versions on real messages rather than on cases written to fit them, export the
+stored development messages to a sheet, have someone label them, then score versions:
+
+```sh
+cd backend && uv run python -m app.classifier.labelling export     # eval/private/labelling.csv
+cd backend && uv run python -m app.classifier.labelling score --prompts v9 v10
+```
+
+The sheet holds participants' messages; `eval/private/` is ignored by git.
+
 ## Adding a classifier backend
 
 Implement the `Classifier` protocol in `backend/app/classifier/base.py` (an async
