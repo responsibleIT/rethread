@@ -1,27 +1,37 @@
-# Development: Postgres plus the application container.
-# For day-to-day work run the backend and Vite directly (see README) against `db`.
+# The base: production-shaped and safe on its own.
+#
+#   On the server, .env sets COMPOSE_FILE=compose.yaml, so only this file is used.
+#   On a laptop, `docker compose` also loads compose.override.yaml automatically, which adds
+#   the development extras (open database port, storage on, a dev staff token).
+#
+# If the override is missing or ignored, you get production behaviour: nothing sensitive
+# depends on remembering a setting. Storage and the debug console are off unless .env says so.
 services:
   db:
     image: postgres:17
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: rethread
-      POSTGRES_PASSWORD: rethread
-      POSTGRES_DB: rethread
-    ports: ["5432:5432"]
+      POSTGRES_USER: ${POSTGRES_USER:-rethread}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rethread}
+      POSTGRES_DB: ${POSTGRES_DB:-rethread}
+    # No published port: only the app (and Bytebase) reach the database, on Docker's network.
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rethread"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rethread}"]
       interval: 2s
       retries: 15
 
   app:
     build: .
+    restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
-    ports: ["8000:8000"]
+    # Only nginx on the same machine talks to the app; it handles HTTPS in front of it.
+    ports: ["127.0.0.1:8000:8000"]
     environment:
-      DATABASE_URL: postgresql+asyncpg://rethread:rethread@db:5432/rethread
-      STAFF_TOKEN: ${STAFF_TOKEN:-dev-staff-token}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-rethread}:${POSTGRES_PASSWORD:-rethread}@db:5432/${POSTGRES_DB:-rethread}
+      # Unset closes the console. Choose a long random one on the server.
+      STAFF_TOKEN:
       CLASSIFIER_BACKEND: ${CLASSIFIER_BACKEND:-rule_based}
       # Frozen before the day; shown in the console, never editable there.
       THRESHOLD:
@@ -32,8 +42,6 @@ services:
       DEFAULT_ROUND_MINUTES:
       DEFAULT_CHAR_CAP:
       DEFAULT_MESSAGES_PER_PERSON:
-      # Testing only: message text in the console. Off unless set.
-      DEBUG_CONSOLE:
       # The model backend. Passed through from .env by name only: unset means the app's default.
       # Never write the key here; this file is committed.
       RETHREAD_PROXY_KEY:
@@ -42,15 +50,19 @@ services:
       LLM_TEMPERATURE:
       LLM_JSON_MODE:
       LLM_PROMPT_CACHE:
-      # Both on in development, where real message text is how a prompt gets tuned.
-      STORE_PARTICIPANTS: ${STORE_PARTICIPANTS:-true}
-      STORE_MESSAGES: ${STORE_MESSAGES:-true}
+      # Off unless .env turns them on (OVERVIEW section 5, Storage).
+      STORE_PARTICIPANTS:
+      STORE_MESSAGES:
+      # Testing only: message text in the console. Off unless .env turns it on.
+      DEBUG_CONSOLE:
 
-  # Database browser, as in dpp. Opt-in: docker compose --profile tools up -d bytebase
-  # Bound to this machine only: the database holds stored messages when STORE_MESSAGES is on.
+  # Database browser. Opt-in: docker compose --profile tools up -d bytebase
+  # Bound to this machine only; on a server, reach it through an SSH tunnel
+  # (ssh -L 8080:localhost:8080 ...). The database holds stored messages when storage is on.
   bytebase:
     image: bytebase/bytebase:latest
     profiles: [tools]
+    restart: unless-stopped
     command: --data /var/opt/bytebase --port 8080
     ports: ["127.0.0.1:8080:8080"]
     volumes: [bytebase-data:/var/opt/bytebase]

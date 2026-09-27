@@ -1,0 +1,16 @@
+# Development only. Docker loads this automatically next to compose.yaml when you run
+# `docker compose` on a laptop. The server's .env sets COMPOSE_FILE=compose.yaml, so it is
+# never used there.
+services:
+  db:
+    # Reachable from the laptop, for `uv run` and local tools.
+    ports: ["5432:5432"]
+
+  app:
+    # Reachable from phones on the same network (hotspot testing), not only from localhost.
+    ports: !override ["8000:8000"]
+    environment:
+      STAFF_TOKEN: ${STAFF_TOKEN:-dev-staff-token}
+      # Both on in development, where real message text is how a prompt gets tuned.
+      STORE_PARTICIPANTS: ${STORE_PARTICIPANTS:-true}
+      STORE_MESSAGES: ${STORE_MESSAGES:-true}

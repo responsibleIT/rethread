@@ -248,7 +248,7 @@ governments and institutions. On seven messages it flagged the four sweeping cla
 America, the EU, big tech) and left alone the three that give a reason or mark a view; the
 harness stayed at 16 of 16.
 
-**v10, a candidate (2026-09-26), not running.** From v6 on, almost every change patched one
+**v10 (2026-09-26), running since the same day for live testing.** From v6 on, almost every change patched one
 reported case: lists of subjects that kept growing (group, category, practice, country,
 people, government, institution), a special clause for politicians, four exceptions for
 tone, three separate context rules. The prompt tripled in length while the harness score
@@ -265,7 +265,9 @@ On the sets built from the reported cases it scored a little lower than v9 (harn
 against 16; standalone 25 of 27 against 27), closed one of the three known gaps, and put
 "old people are stupid" on the person route rather than the argument route. Those sets carry
 v9's home advantage, so they cannot decide between the two. The deciding test is the
-labelled set below. v10 should replace v9 only if it does better there.
+labelled set below. It was switched on without that test, to judge it in live sessions
+instead; every session records the prompt hash, so v9 and v10 sessions can be compared in
+History. Going back is one line: `PROMPT_VERSION = "v9"`.
 
 ### Judging on real messages
 

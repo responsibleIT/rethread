@@ -48,6 +48,18 @@ from phones on the same network via the QR code. `/screen/<code>` is the room sc
 
 The whole thing as it will ship: `docker compose up --build`, then http://localhost:8000.
 
+`compose.yaml` is the production-shaped base (no database port, storage and debug off unless
+`.env` says so). On a laptop Docker also loads `compose.override.yaml` automatically, which
+opens the database port, makes the app reachable from phones on the network and turns storage
+on. The server's `.env` sets `COMPOSE_FILE=compose.yaml` so the override never applies there.
+
+## Deploying
+
+On one EC2 instance, with nginx and HTTPS in front: see
+[doc/meta/DEPLOY.md](doc/meta/DEPLOY.md). The `deploy/` folder holds the nginx config, the
+server's `.env` template, `deploy.sh` (refuses to run during a live round, backs up, deploys a
+version) and `backup.sh`.
+
 ## Looking inside the database
 
 Bytebase runs as an opt-in compose service, reachable from this machine only:

@@ -15,6 +15,9 @@ v7: answering a claim about someone outside the discussion (their record, work o
 v8: the reply must start with { and hold no reasoning; uncertainty goes in the confidence.
 v9: unsupported claims include sweeping claims about a country, a people, a government or an
     institution.
+v10: the same rules rewritten from principles instead of patches: moves defined by shape, one
+    tone rule, one context principle, examples rebalanced by category. Switched on 2026-09-26
+    for live testing.
 See doc/meta/CLASSIFIER.md section 3 for the reasons behind each version.
 """
 
@@ -23,7 +26,7 @@ from pathlib import Path
 
 from app.classifier.base import Thread
 
-PROMPT_VERSION = "v9"
+PROMPT_VERSION = "v10"
 
 PROMPTS = Path(__file__).parent / "prompts"
 

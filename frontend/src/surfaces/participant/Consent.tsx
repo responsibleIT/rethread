@@ -51,7 +51,7 @@ export function Consent({ code, onJoined }: Props) {
       </p>
       <p className="storage-line">
         {info.stores_messages
-          ? 'This is a development session: your messages will be kept.'
+          ? 'In this session, the messages you write are kept.'
           : 'Nothing you write is kept. Messages disappear when the round ends.'}
       </p>
       <label className="check">

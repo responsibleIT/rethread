@@ -19,3 +19,6 @@ frontend/openapi.json
 
 # Labelling sheets hold participants' messages: never commit them.
 backend/eval/private/
+
+# Database dumps from deploy/backup.sh: they can hold participants' messages.
+backups/
