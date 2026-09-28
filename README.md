@@ -55,10 +55,10 @@ on. The server's `.env` sets `COMPOSE_FILE=compose.yaml` so the override never a
 
 ## Deploying
 
-On one EC2 instance, with nginx and HTTPS in front: see
-[doc/meta/DEPLOY.md](doc/meta/DEPLOY.md). The `deploy/` folder holds the nginx config, the
-server's `.env` template, `deploy.sh` (refuses to run during a live round, backs up, deploys a
-version) and `backup.sh`.
+On one EC2 instance, everything in Docker with nginx and Let's Encrypt in front: see
+[doc/meta/DEPLOY.md](doc/meta/DEPLOY.md). The `deploy/` folder holds the nginx templates, the
+server's `.env` template with `init-env.sh`, `deploy.sh` (refuses to run half configured or
+during a live round, backs up, deploys a version), the certificate scripts and `backup.sh`.
 
 ## Looking inside the database
 

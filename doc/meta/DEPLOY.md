@@ -1,6 +1,7 @@
 # Deploying Rethread on EC2
 
-One EC2 instance runs everything: the app and Postgres in Docker, nginx in front for HTTPS.
+One EC2 instance runs everything in Docker: the app, Postgres, and nginx in front for HTTPS,
+with certificates from Let's Encrypt through a certbot container.
 One process on one machine is what the design needs (OVERVIEW section 7): a second replica
 would split the rooms, and a restart ends any running round.
 
@@ -32,8 +33,9 @@ The commands assume Ubuntu 24.04. Replace `rethread.example.org` with your domai
 
 ```sh
 ssh ubuntu@<elastic-ip>
-sudo apt update && sudo apt install -y git nginx certbot python3-certbot-nginx ca-certificates curl
-# Docker, from Docker's own repository (includes the compose plugin):
+sudo apt update && sudo apt install -y git ca-certificates curl openssl
+# Docker, from Docker's own repository (includes the compose plugin). nginx and certbot run
+# in containers, so they are not installed on the server itself.
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker ubuntu && exit     # log in again for the group to apply
 ```
@@ -53,12 +55,15 @@ git clone git@github.com:responsibleIT/rethread.git && cd rethread
 Settings, never in git:
 
 ```sh
-cp deploy/env.production.example .env && chmod 600 .env
-nano .env        # POSTGRES_PASSWORD, STAFF_TOKEN (openssl rand -hex 24), RETHREAD_PROXY_KEY
+deploy/init-env.sh      # creates .env from the template, generates the database password
+                        # and staff token, prints the token and what is left to fill in
+nano .env               # DOMAIN, CERTBOT_EMAIL, RETHREAD_PROXY_KEY
 ```
 
-`.env` must keep `COMPOSE_FILE=compose.yaml`: that is what keeps the development extras (an
-open database port, a known staff token) off the server. `deploy.sh` refuses to run without it.
+Every other setting has a default in the template. `deploy.sh` refuses to run while any
+required value is empty, and without `COMPOSE_FILE=compose.yaml`, which keeps the development
+extras (an open database port, a known staff token) off the server. `COMPOSE_PROFILES=proxy`
+makes compose start nginx too.
 
 The template turns storage and the debug console **on**, for the experimental phase. Set
 `STORE_PARTICIPANTS`, `STORE_MESSAGES` and `DEBUG_CONSOLE` to `false` before real workshop
@@ -72,21 +77,29 @@ deploy/deploy.sh main
 
 It builds the image on the server, starts Postgres and the app, runs the database migrations
 and prints what is running. The app now answers on `127.0.0.1:8000`, on the instance only.
+nginx does not start yet: it needs a certificate first.
 
-## 5. nginx and HTTPS (once)
+## 5. HTTPS (once, then automatic)
+
+With the domain's A record pointing at the instance:
 
 ```sh
-sudo cp deploy/nginx-rethread.conf /etc/nginx/sites-available/rethread
-sudo sed -i 's/rethread.example.org/YOUR.DOMAIN/g' /etc/nginx/sites-available/rethread
-sudo ln -s /etc/nginx/sites-available/rethread /etc/nginx/sites-enabled/
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d YOUR.DOMAIN      # adds the certificate; renewal is automatic
+deploy/first-certificate.sh
 ```
 
-Then open `https://YOUR.DOMAIN/console`. The config passes WebSockets through and keeps idle
-connections open for an hour; without that, phones in the lobby lose their connection after a
-minute.
+It starts a temporary HTTP-only nginx to answer Let's Encrypt's challenge, gets the
+certificate into `certbot/`, then starts the real nginx (`deploy/nginx/templates/`, filled in
+with `DOMAIN`). Open `https://YOUR.DOMAIN/console`. The config redirects HTTP to HTTPS, passes
+WebSockets through and keeps idle connections open for an hour; without that, phones in the
+lobby lose their connection after a minute.
+
+Certificates last 90 days. Renew automatically; certbot only acts when one is close to expiry:
+
+```sh
+crontab -e
+# twice a day:
+17 3,15 * * * cd /home/ubuntu/rethread && deploy/renew-certificate.sh >> certbot/renew.log 2>&1
+```
 
 Check the model proxy's speed from here once, since it is a different network from the
 laptop:

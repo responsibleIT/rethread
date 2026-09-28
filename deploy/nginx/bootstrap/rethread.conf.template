@@ -1,0 +1,8 @@
+# Used once, by deploy/first-certificate.sh: HTTP only, so nginx can start before the
+# certificate exists and answer certbot's challenge.
+server {
+    listen 80;
+    server_name ${DOMAIN};
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 503 "Setting up HTTPS\n"; }
+}

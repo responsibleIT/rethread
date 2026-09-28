@@ -26,7 +26,8 @@ services:
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
-    # Only nginx on the same machine talks to the app; it handles HTTPS in front of it.
+    # nginx reaches the app over Docker's network (app:8000). The port is published on the
+    # instance itself only, for deploy.sh's checks and the probe; never to the internet.
     ports: ["127.0.0.1:8000:8000"]
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-rethread}:${POSTGRES_PASSWORD:-rethread}@db:5432/${POSTGRES_DB:-rethread}
@@ -55,6 +56,31 @@ services:
       STORE_MESSAGES:
       # Testing only: message text in the console. Off unless .env turns it on.
       DEBUG_CONSOLE:
+
+  # HTTPS in front of the app, on the server only (the server's .env sets
+  # COMPOSE_PROFILES=proxy). The config is a template filled in with DOMAIN from .env.
+  # Certificates come from the certbot service below; see doc/meta/DEPLOY.md.
+  nginx:
+    image: nginx:1.27-alpine
+    profiles: [proxy]
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./deploy/nginx/templates:/etc/nginx/templates:ro
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certbot/www:/var/www/certbot:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+
+  # Run on demand only, by deploy/first-certificate.sh and deploy/renew-certificate.sh.
+  certbot:
+    image: certbot/certbot
+    profiles: [certbot]
+    volumes:
+      - ./certbot/www:/var/www/certbot
+      - ./certbot/conf:/etc/letsencrypt
 
   # Database browser. Opt-in: docker compose --profile tools up -d bytebase
   # Bound to this machine only; on a server, reach it through an SSH tunnel

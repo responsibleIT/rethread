@@ -22,3 +22,6 @@ backend/eval/private/
 
 # Database dumps from deploy/backup.sh: they can hold participants' messages.
 backups/
+
+# Certificates and challenge files on the server: never commit them.
+certbot/

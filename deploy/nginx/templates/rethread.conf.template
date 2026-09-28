@@ -1,27 +1,30 @@
-# nginx in front of Rethread on the server. Replace rethread.example.org with your domain,
-# copy to /etc/nginx/sites-available/rethread, link it into sites-enabled, then run certbot
-# (see doc/meta/DEPLOY.md). certbot adds the certificate lines to the 443 block.
+# nginx in front of Rethread, in its own container (compose profile "proxy").
+# The official nginx image fills in ${DOMAIN} from the environment when it starts. nginx's own
+# variables ($host, $http_upgrade...) are left alone, because no such environment variable
+# exists.
 
 server {
     listen 80;
-    server_name rethread.example.org;
-    # certbot answers its challenge here; everything else goes to HTTPS.
-    location /.well-known/acme-challenge/ { root /var/www/html; }
+    server_name ${DOMAIN};
+    # certbot's challenge files, for the first certificate and every renewal.
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
     location / { return 301 https://$host$request_uri; }
 }
 
 server {
     listen 443 ssl;
     http2 on;
-    server_name rethread.example.org;
+    server_name ${DOMAIN};
 
-    # ssl_certificate and ssl_certificate_key are added here by certbot.
+    ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
 
     # Messages are at most a few hundred characters; nothing large is ever uploaded.
     client_max_body_size 64k;
 
     location / {
-        proxy_pass http://127.0.0.1:8000;
+        proxy_pass http://app:8000;
         proxy_http_version 1.1;
 
         # The live chat, console and room screen are WebSockets: pass the upgrade through.
@@ -38,7 +41,4 @@ server {
         proxy_read_timeout 3600s;
         proxy_send_timeout 3600s;
     }
-
-    # Access logs hold paths and addresses only, never message text; keep them short-lived.
-    access_log /var/log/nginx/rethread.access.log;
 }

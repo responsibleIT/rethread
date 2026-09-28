@@ -18,6 +18,19 @@ if [ "${COMPOSE_FILE:-}" != "compose.yaml" ]; then
 fi
 export COMPOSE_FILE
 
+# Nothing required may be empty: better to stop here than to start half configured.
+missing=()
+for name in POSTGRES_PASSWORD STAFF_TOKEN DOMAIN CERTBOT_EMAIL; do
+  [ -n "${!name:-}" ] || missing+=("$name")
+done
+if [ "${CLASSIFIER_BACKEND:-}" = "litellm" ] && [ -z "${RETHREAD_PROXY_KEY:-}" ]; then
+  missing+=("RETHREAD_PROXY_KEY")
+fi
+if [ ${#missing[@]} -gt 0 ]; then
+  echo "Refusing: these are still empty in .env: ${missing[*]}"
+  exit 1
+fi
+
 # 1. Never during a live round.
 if curl -sf http://127.0.0.1:8000/api/health >/dev/null; then
   live=$(curl -s -H "Authorization: Bearer ${STAFF_TOKEN:-}" http://127.0.0.1:8000/api/staff/sessions \
