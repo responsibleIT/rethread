@@ -1,0 +1,30 @@
+# TESTING ONLY: Rethread on plain HTTP, reached by the server's IP address, with no domain and
+# no certificate. Selected with NGINX_TEMPLATES=http-only in .env. Everything, including the
+# staff token and every message, travels unencrypted: never use this with real participants.
+# For the pilot, remove NGINX_TEMPLATES from .env, set DOMAIN, and run
+# deploy/first-certificate.sh.
+
+server {
+    listen 80 default_server;
+    server_name _;
+
+    client_max_body_size 64k;
+
+    location / {
+        proxy_pass http://app:8000;
+        proxy_http_version 1.1;
+
+        # The live chat, console and room screen are WebSockets: pass the upgrade through.
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Keep idle live connections open (the lobby and the time after a round are quiet).
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+}

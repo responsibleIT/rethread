@@ -20,7 +20,13 @@ export COMPOSE_FILE
 
 # Nothing required may be empty: better to stop here than to start half configured.
 missing=()
-for name in POSTGRES_PASSWORD STAFF_TOKEN DOMAIN CERTBOT_EMAIL; do
+required=(POSTGRES_PASSWORD STAFF_TOKEN)
+if [ "${NGINX_TEMPLATES:-templates}" = "http-only" ]; then
+  echo "WARNING: NGINX_TEMPLATES=http-only. Plain HTTP by IP address, unencrypted: testing only."
+else
+  required+=(DOMAIN CERTBOT_EMAIL)
+fi
+for name in "${required[@]}"; do
   [ -n "${!name:-}" ] || missing+=("$name")
 done
 if [ "${CLASSIFIER_BACKEND:-}" = "litellm" ] && [ -z "${RETHREAD_PROXY_KEY:-}" ]; then
