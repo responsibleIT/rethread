@@ -200,6 +200,28 @@ deploy/deploy.sh v2026.10-pilot                     # on the server
 To go back, deploy the previous tag. If a migration changed the database, restore the backup
 taken just before.
 
+## 9. Load test, before the first real session
+
+`app.loadtest` plays a whole session against the live site: simulated participants join,
+chat now and then (some messages meant to be flagged), answer their cards, and it reports
+what they waited for. Run it **from the laptop**, so it goes through the internet, TLS and
+nginx like a phone:
+
+```sh
+cd backend
+uv run python -m app.loadtest --url https://rethread.example.org --people 30 --minutes 4
+```
+
+It asks for the staff token. Options: `--messages` (budget per person, default 8),
+`--min-gap`/`--max-gap` (seconds between one person's messages, default 15 to 45; lower them
+for a harsher test). With `DEBUG_CONSOLE` on it also reports the model's own latency and every
+fail-open with its reason.
+
+Read the **slowest** lines: "send -> card" must stay under `LATENCY_BUDGET_S`, and "no answer",
+"sockets that failed" and "rooms where someone missed a message" must all be 0. The session is
+real and stays in the history, with its messages if storage is on: run it before real
+sessions, never during one. It uses model calls on the HvA proxy.
+
 ---
 
 ## Checklist for the day
