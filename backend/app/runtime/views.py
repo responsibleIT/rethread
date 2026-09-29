@@ -167,5 +167,7 @@ def screen_state(session: Session, reveal: PooledReveal | None) -> ScreenState:
         topic=topic_view(session.settings.topic if session.settings else None),
         remaining_seconds=session.remaining_seconds(),
         total_messages=session.total_messages,
+        temperature=session.temperature.value,
+        peak_temperature=session.peak_temperature.value,
         reveal=pooled_view(reveal),
     )

@@ -14,6 +14,7 @@ from enum import StrEnum
 from app.classifier.base import Verdict
 from app.classifier.copy_set import Line
 from app.domain.decision import DecisionRow
+from app.domain.temperature import Level, Thermometer
 
 
 class Condition(StrEnum):
@@ -169,6 +170,10 @@ class Session:
     settings: RoundSettings | None = None
     ends_at: datetime | None = None
     assist_on: bool = True
+    # The big screen's gauge, and the hottest it got this round.
+    thermometer: Thermometer = field(default_factory=Thermometer)
+    temperature: Level = Level.ICE
+    peak_temperature: Level = Level.ICE
 
     def remaining_seconds(self) -> int:
         if self.ends_at is None:

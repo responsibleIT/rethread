@@ -957,7 +957,8 @@ export interface components {
         };
         /**
          * ScreenState
-         * @description Room screen snapshot: topic, clock, total messages, and the pooled reveal at the end.
+         * @description Room screen snapshot: topic, clock, total messages, the session's temperature, and
+         *     the pooled reveal at the end.
          */
         ScreenState: {
             /**
@@ -980,6 +981,16 @@ export interface components {
             remaining_seconds: number;
             /** Total Messages */
             total_messages: number;
+            /**
+             * Temperature
+             * @enum {string}
+             */
+            temperature: "ice" | "sun" | "hot" | "burning";
+            /**
+             * Peak Temperature
+             * @enum {string}
+             */
+            peak_temperature: "ice" | "sun" | "hot" | "burning";
             reveal: components["schemas"]["PooledRevealView"] | null;
         };
         /** SendMessage */

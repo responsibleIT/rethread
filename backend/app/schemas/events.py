@@ -241,8 +241,12 @@ class ConsoleState(BaseModel):
     )
 
 
+Temperature = Literal["ice", "sun", "hot", "burning"]
+
+
 class ScreenState(BaseModel):
-    """Room screen snapshot: topic, clock, total messages, and the pooled reveal at the end."""
+    """Room screen snapshot: topic, clock, total messages, the session's temperature, and
+    the pooled reveal at the end."""
 
     type: Literal["screen_state"] = "screen_state"
     phase: Literal["lobby", "round", "ended"]
@@ -251,6 +255,9 @@ class ScreenState(BaseModel):
     topic: TopicView | None
     remaining_seconds: int
     total_messages: int
+    # One gauge for the whole session, never per room (app/domain/temperature.py).
+    temperature: Temperature
+    peak_temperature: Temperature
     reveal: PooledRevealView | None
 
 

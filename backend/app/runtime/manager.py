@@ -48,6 +48,7 @@ from app.domain.models import (
     now,
 )
 from app.domain.pseudonyms import assign_pseudonym
+from app.domain.temperature import hotter
 from app.runtime import views
 from app.runtime.hub import Hub
 from app.schemas.api import FrozenConfig
@@ -421,7 +422,7 @@ class SessionManager:
             row.author_action = AuthorAction.POSTED
             row.posted = True
             await self._record(row, session, participant, text)
-            await self._post(session, participant, room, client_id, text)
+            await self._post(session, participant, room, client_id, text, self._heat_signal(result))
         finally:
             if participant.card is None:
                 participant.busy = False
@@ -442,7 +443,9 @@ class SessionManager:
             row.author_action = AuthorAction.SEND_AS_IS
             row.posted = True
             await self._record(row, session, participant, card.text, card)
-            await self._post(session, participant, room, card.client_id, card.text)
+            await self._post(
+                session, participant, room, card.client_id, card.text, signal_of(card.verdict)
+            )
             participant.busy = False
         elif action == "dont_send":
             participant.card = None
@@ -575,7 +578,7 @@ class SessionManager:
             row.author_action = AuthorAction.POSTED
             row.posted = True
             await self._record(row, session, participant, text)
-            await self._post(session, participant, room, client_id, text)
+            await self._post(session, participant, room, client_id, text, self._heat_signal(result))
         finally:
             participant.busy = False
 
@@ -654,11 +657,20 @@ class SessionManager:
         return Thread(author=participant.pseudonym, before=before)
 
     async def _post(
-        self, session: Session, participant: Participant, room: Room, client_id: str, text: str
+        self,
+        session: Session,
+        participant: Participant,
+        room: Room,
+        client_id: str,
+        text: str,
+        flagged_signal: str | None = None,
     ) -> None:
+        """Post a message. `flagged_signal` is set when it goes out still flagged: heat for
+        the big screen's temperature."""
         message = Message(new_id(), client_id, participant.id, participant.pseudonym, text, now())
         room.messages.append(message)
         room.message_count += 1
+        session.thermometer.posted(message.posted_at, flagged_signal)
         # The counter drops only when a message is actually posted (OVERVIEW rule 4).
         participant.figures.posted += 1
         # Store before announcing, so any message a phone has seen is already on record.
@@ -799,6 +811,28 @@ class SessionManager:
             participant.id, views.room_state(session, participant, self.settings)
         )
 
+    def _heat_signal(self, result: CheckResult) -> str | None:
+        """The signal of a check the tool flagged over its threshold, whether or not a card
+        was shown (assist off, a revision, Arm B's writer failing); None otherwise."""
+        verdict = result.verdict
+        if result.failed_open or not verdict.flagged:
+            return None
+        if verdict.confidence < self.threshold_for(verdict):
+            return None
+        return signal_of(verdict)
+
+    async def _update_temperature(self, session: Session) -> None:
+        """Heat fades with time, so the gauge is read on every tick, not only on a post.
+        The screen hears about it only when the level changes."""
+        level = session.thermometer.read(now(), len(session.participants))
+        if level == session.temperature:
+            return
+        session.temperature = level
+        session.peak_temperature = hotter(session.peak_temperature, level)
+        await self.hub.to_screens(
+            session.id, views.screen_state(session, self._reveals.get(session.id))
+        )
+
     def threshold_for(self, verdict: Verdict) -> float:
         """Each signal's own threshold: unsupported claims need more confidence than the rest."""
         if verdict.line_id == UNSUPPORTED:
@@ -836,6 +870,7 @@ class SessionManager:
                 await self.hub.to_screens(session.id, tick)
                 await self._expire_typing(session)
                 await self._sweep_presence(session)
+                await self._update_temperature(session)
                 await asyncio.sleep(1)
             await self.end_round(session.id)
         except asyncio.CancelledError:
