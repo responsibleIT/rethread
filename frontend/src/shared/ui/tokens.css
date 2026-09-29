@@ -1,21 +1,22 @@
 /* Design tokens and base styles shared by all three surfaces. */
 
 :root {
-  --bg: #f6f5f1;
+  /* White and blue, lean: white surfaces, one deep blue for action, thin cool borders. */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #efede7;
-  --text: #1c1b18;
-  --text-muted: #6b6860;
-  --border: #dcd9d0;
-  --accent: #2f5d50;
+  --surface-2: #f1f3f9;
+  --text: #16172b;
+  --text-muted: #5d6178;
+  --border: #dfe2ec;
+  --accent: #25167a;
   --accent-text: #ffffff;
-  --mark: #f3dd8a;
-  --danger: #a33a2c;
+  --mark: #dde3ff;
+  --danger: #b3261e;
   /* Card signals: three hues read as categories, not a scale. No red, no traffic light. */
-  --signal-argument: #2f62a8;
-  --signal-person: #7a4aa0;
-  --signal-unsupported: #237a74;
-  --radius: 12px;
+  --signal-argument: #1f5fbf;
+  --signal-person: #6a3fa0;
+  --signal-unsupported: #1b7a74;
+  --radius: 8px;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
   color-scheme: light dark;
@@ -23,18 +24,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #151513;
-    --surface: #1f1f1c;
-    --surface-2: #2a2a26;
-    --text: #edebe4;
-    --text-muted: #a19e94;
-    --border: #3a3934;
-    --accent: #7fbfa9;
-    --accent-text: #0f1f1a;
-    --mark: #6b5a1c;
-    --danger: #e0806f;
-    --signal-argument: #86aee8;
-    --signal-person: #c09ae0;
+    --bg: #0e0f1d;
+    --surface: #161829;
+    --surface-2: #1f2236;
+    --text: #eceef7;
+    --text-muted: #a0a4ba;
+    --border: #2d3048;
+    --accent: #9d93f2;
+    --accent-text: #0e0f1d;
+    --mark: #33307a;
+    --danger: #f08a80;
+    --signal-argument: #8db4f0;
+    --signal-person: #c3a3ea;
     --signal-unsupported: #6cc4bc;
   }
 }
@@ -70,6 +71,10 @@ button:disabled {
   cursor: default;
 }
 
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -95,6 +100,23 @@ select {
   border-radius: var(--radius);
   padding: 0.6rem 0.75rem;
   width: 100%;
+  min-width: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-offset: 0;
+  border-color: var(--accent);
 }
 
 mark {

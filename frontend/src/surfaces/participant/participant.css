@@ -68,6 +68,7 @@
 
 .room-header {
   padding: 12px 16px;
+  border-top: 3px solid var(--accent);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
@@ -421,7 +422,6 @@
   border-radius: 38px 44px 40px 36px / 34px 30px 38px 32px;
   background: color-mix(in srgb, var(--signal) 9%, var(--surface));
   border: 2px solid color-mix(in srgb, var(--signal) 45%, transparent);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.06);
 }
 
 /* A few soft bumps along the top edge, so it reads as a cloud rather than a box. */
