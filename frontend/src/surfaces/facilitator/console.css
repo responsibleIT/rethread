@@ -262,7 +262,7 @@ table.list td.num {
   line-height: 1;
 }
 
-/* ---- Debug (DEBUG_CONSOLE / DEBUG_ALL_MODERATED only) ----------------------------------- */
+/* ---- Debug (DEBUG_CONSOLE only) ------------------------------------------------------- */
 
 .debug-banner {
   background: var(--danger);
