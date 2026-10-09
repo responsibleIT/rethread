@@ -18,6 +18,7 @@ from app.classifier.prompt import (
     SYSTEM_PROMPT,
     load_prompt,
     prompt_hash,
+    sends_topic,
     user_message,
 )
 
@@ -59,6 +60,7 @@ class LiteLLMClassifier:
             SYSTEM_PROMPT if prompt_version == PROMPT_VERSION else load_prompt(prompt_version)
         )
         self.prompt_hash = prompt_hash(context_messages, prompt_version)
+        self._with_topic = sends_topic(prompt_version)
         self._json_mode = json_mode
 
     def _system(self) -> str | list[dict]:
@@ -79,7 +81,7 @@ class LiteLLMClassifier:
                 api_key=self._api_key.get_secret_value(),
                 messages=[
                     {"role": "system", "content": self._system()},
-                    {"role": "user", "content": user_message(text, thread)},
+                    {"role": "user", "content": user_message(text, thread, self._with_topic)},
                 ],
                 temperature=self.temperature,
                 max_tokens=MAX_TOKENS,

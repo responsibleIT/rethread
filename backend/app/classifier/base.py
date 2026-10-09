@@ -46,6 +46,8 @@ class Thread:
 
     author: str
     before: tuple[ContextLine, ...] = ()
+    # The round's topic and proposition. Sent only by prompts that expect it (v12 on).
+    topic: str | None = None
 
 
 class Classifier(Protocol):

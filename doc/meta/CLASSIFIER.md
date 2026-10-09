@@ -302,6 +302,22 @@ the intended lean: the room's thread is what clears them. Expect more cards in s
 under v10, mostly on borderline messages the harness does not hold; the lean was asked for,
 not measured. Going back is one line: `PROMPT_VERSION = "v10"`.
 
+**v12 (2026-10-09), running since the same day.** The classifier now gets the round's topic
+and proposition first, under TOPIC OF THE DISCUSSION, so a short or elliptical message can
+be read against what the discussion is about. Found in testing: "coffee today" then
+"slavery tomorrow", in a session on a coffee-free workplace, came back clean when "coffee
+today" was the room's first message, because nothing said what it referred to. v12 also
+says a move may be spread over the author's own consecutive messages and is judged where it
+is completed. Earlier prompts never receive the topic block (`sends_topic`), so their runs
+stay comparable. It is sent only while `CONTEXT_MESSAGES` is above 0, and costs about 130
+prompt tokens per check.
+
+Harness at N=5, two new cases (the split slippery slope with and without an earlier message
+on the topic): v12 20 of 21, both split cases caught at 0.72; v11 20 of 21, one caught at
+0.55 and the topic-only one missed. v12 put a card on one teasing case (person, 0.62),
+in line with v11's lean towards flagging, and closed one more known gap (2 of 3). Going back
+is one line: `PROMPT_VERSION = "v11"`.
+
 ### Judging on real messages
 
 `python -m app.classifier.labelling export` writes the messages stored in development

@@ -1,5 +1,5 @@
 {
-  "about": "Fixed cases for the context harness (python -m app.classifier.harness). Keep this list stable so runs stay comparable across prompt versions; add cases rather than editing them. 'expect' is the intended verdict with context. Written for the harness, not participant text. Cases with 'known_gap' record a failure found in testing and not yet fixed; the harness reports them separately.",
+  "about": "Fixed cases for the context harness (python -m app.classifier.harness). Keep this list stable so runs stay comparable across prompt versions; add cases rather than editing them. 'expect' is the intended verdict with context. Written for the harness, not participant text. Cases with 'known_gap' record a failure found in testing and not yet fixed; the harness reports them separately. An optional 'topic' is the round's topic as the app sends it (prompt v12 on).",
   "cases": [
     {
       "id": "nephew-rebuttal",
@@ -379,6 +379,38 @@
         [
           "Koala",
           "Maybe phones could stay in bags during lessons, and come out at break."
+        ]
+      ]
+    },
+    {
+      "id": "split-slippery-slope",
+      "author": "Quokka",
+      "expect": "argument",
+      "topic": "Coffee-Free Workplace: Our workplace should stop serving coffee.",
+      "shape": "a slippery slope split over the author's two messages (found in testing, 2026-10-09)",
+      "message": "slavery tomorrow",
+      "thread": [
+        [
+          "Lynx",
+          "Banning coffee would help people sleep better."
+        ],
+        [
+          "Quokka",
+          "coffee today"
+        ]
+      ]
+    },
+    {
+      "id": "split-slippery-slope-topic-only",
+      "author": "Quokka",
+      "expect": "argument",
+      "topic": "Coffee-Free Workplace: Our workplace should stop serving coffee.",
+      "shape": "the same, with only the topic to say what 'coffee today' refers to",
+      "message": "slavery tomorrow",
+      "thread": [
+        [
+          "Quokka",
+          "coffee today"
         ]
       ]
     }

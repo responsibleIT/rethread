@@ -51,7 +51,7 @@ def thread_for(case: dict, n: int) -> Thread | None:
     if n == 0:
         return None
     before = tuple(ContextLine(p, t) for p, t in case["thread"][-n:])
-    return Thread(author=case["author"], before=before)
+    return Thread(author=case["author"], before=before, topic=case.get("topic"))
 
 
 async def replay(settings: Settings, n: int, cases: list[dict], version: str) -> list[dict]:

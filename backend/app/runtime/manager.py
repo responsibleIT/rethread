@@ -363,7 +363,7 @@ class SessionManager:
         await self._set_typing(session, room, participant, False)
         participant.busy = True
         try:
-            result = await self._check(room, participant, text)
+            result = await self._check(session, room, participant, text)
             outcome = decide_outcome(
                 result,
                 threshold=self.threshold_for(result.verdict),
@@ -563,7 +563,7 @@ class SessionManager:
     ) -> None:
         """A revision is checked again but never shows a second card (OVERVIEW rule 21)."""
         try:
-            result = await self._check(room, participant, text)
+            result = await self._check(session, room, participant, text)
             outcome = decide_outcome(
                 result,
                 threshold=self.threshold_for(result.verdict),
@@ -582,12 +582,14 @@ class SessionManager:
         finally:
             participant.busy = False
 
-    async def _check(self, room: Room, participant: Participant, text: str) -> CheckResult:
+    async def _check(
+        self, session: Session, room: Room, participant: Participant, text: str
+    ) -> CheckResult:
         return await run_check(
             self.classifier,
             text,
             self.settings.latency_budget_s,
-            self._thread(room, participant),
+            self._thread(session, room, participant),
         )
 
     async def _coach(
@@ -610,7 +612,9 @@ class SessionManager:
         cap = session.settings.char_cap if session.settings else 240
         try:
             coaching = await asyncio.wait_for(
-                self.coach.coach(text, result.verdict, self._thread(room, participant), cap),
+                self.coach.coach(
+                    text, result.verdict, self._thread(session, room, participant), cap
+                ),
                 timeout=left,
             )
         except TimeoutError:
@@ -622,12 +626,17 @@ class SessionManager:
             return None, elapsed(), "arm_b_error"
         if coaching.suggestion is not None:
             coaching = await self._screen_suggestion(
-                room, participant, coaching, left - elapsed() / 1000
+                session, room, participant, coaching, left - elapsed() / 1000
             )
         return coaching, elapsed(), None
 
     async def _screen_suggestion(
-        self, room: Room, participant: Participant, coaching: Coaching, left: float
+        self,
+        session: Session,
+        room: Room,
+        participant: Participant,
+        coaching: Coaching,
+        left: float,
     ) -> Coaching:
         """The tool never offers a sentence it would flag itself. The rewrite goes through the
         same classifier, with the same context and thresholds; if it would get a card, or the
@@ -636,7 +645,10 @@ class SessionManager:
         if left <= 0.1:
             return withheld
         result = await run_check(
-            self.classifier, coaching.suggestion or "", left, self._thread(room, participant)
+            self.classifier,
+            coaching.suggestion or "",
+            left,
+            self._thread(session, room, participant),
         )
         verdict = result.verdict
         if result.failed_open or (
@@ -645,8 +657,9 @@ class SessionManager:
             return withheld
         return coaching
 
-    def _thread(self, room: Room, participant: Participant) -> Thread | None:
-        """The room's last N posted messages, oldest first; fewer if the room is younger.
+    def _thread(self, session: Session, room: Room, participant: Participant) -> Thread | None:
+        """The round's topic, and the room's last N posted messages, oldest first; fewer if
+        the room is younger.
 
         Read from memory and sent to the classifier only: never stored, never logged.
         """
@@ -654,7 +667,12 @@ class SessionManager:
         if n == 0:
             return None
         before = tuple(ContextLine(m.pseudonym, m.text) for m in room.messages[-n:])
-        return Thread(author=participant.pseudonym, before=before)
+        topic = session.settings.topic if session.settings else None
+        return Thread(
+            author=participant.pseudonym,
+            before=before,
+            topic=f"{topic.title}: {topic.proposition}" if topic else None,
+        )
 
     async def _post(
         self,

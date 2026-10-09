@@ -12,7 +12,14 @@ from sqlalchemy import create_engine, text
 
 from app.classifier.base import ContextLine, Thread
 from app.classifier.llm import LiteLLMClassifier
-from app.classifier.prompt import CONTEXT_HEADER, JUDGE_HEADER, prompt_hash, user_message
+from app.classifier.prompt import (
+    CONTEXT_HEADER,
+    JUDGE_HEADER,
+    TOPIC_HEADER,
+    prompt_hash,
+    sends_topic,
+    user_message,
+)
 from app.config import Settings
 from app.domain.check import run_check
 from tests.test_session_flow import connect, receive, setup_session
@@ -75,6 +82,28 @@ def test_with_context_the_room_comes_first_then_the_message_to_judge():
             "Vole: One nephew is not evidence.",
         ]
     )
+
+
+def test_from_v12_the_topic_comes_first():
+    thread = Thread(author="Quokka", before=BEFORE[:1], topic="Coffee: Stop serving coffee.")
+    assert user_message("slavery tomorrow", thread, with_topic=True) == "\n".join(
+        [
+            TOPIC_HEADER,
+            "Coffee: Stop serving coffee.",
+            "",
+            CONTEXT_HEADER,
+            "Plover: My nephew's school banned them and the kids were calmer.",
+            "",
+            JUDGE_HEADER,
+            "Quokka: slavery tomorrow",
+        ]
+    )
+    # With nothing posted yet, the topic alone still frames the message.
+    alone = Thread(author="Quokka", topic="Coffee: Stop serving coffee.")
+    assert user_message("coffee today", alone, with_topic=True).startswith(TOPIC_HEADER)
+    # Earlier prompts were never told about a topic block, so they never get one.
+    assert user_message("coffee today", alone) == "coffee today"
+    assert not sends_topic("v11") and sends_topic("v12")
 
 
 def test_the_prompt_hash_tells_the_settings_apart():
