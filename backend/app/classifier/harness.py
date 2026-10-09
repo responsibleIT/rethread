@@ -2,6 +2,7 @@
 
     uv run python -m app.classifier.harness                  # N = 0 and 5
     uv run python -m app.classifier.harness --n 0 3 5 --csv out.csv
+    uv run python -m app.classifier.harness --prompt v11        # a candidate prompt
 
 One row per message per setting: flagged, target, confidence, line id, latency, prompt tokens
 and whether the span was valid. The cases live in eval/context_cases.json and stay fixed, so
@@ -21,7 +22,7 @@ from pydantic import ValidationError
 
 from app.classifier.base import ContextLine, Thread
 from app.classifier.llm import LiteLLMClassifier
-from app.classifier.prompt import prompt_hash
+from app.classifier.prompt import PROMPT_VERSION, prompt_hash
 from app.config import Settings
 from app.domain.check import run_check
 
@@ -53,7 +54,7 @@ def thread_for(case: dict, n: int) -> Thread | None:
     return Thread(author=case["author"], before=before)
 
 
-async def replay(settings: Settings, n: int, cases: list[dict]) -> list[dict]:
+async def replay(settings: Settings, n: int, cases: list[dict], version: str) -> list[dict]:
     classifier = LiteLLMClassifier(
         model=settings.llm_model,
         api_base=settings.llm_api_base,
@@ -63,6 +64,7 @@ async def replay(settings: Settings, n: int, cases: list[dict]) -> list[dict]:
         json_mode=settings.llm_json_mode,
         context_messages=n,
         prompt_cache=settings.llm_prompt_cache,
+        prompt_version=version,
     )
     rows = []
     for case in cases:
@@ -92,7 +94,7 @@ async def replay(settings: Settings, n: int, cases: list[dict]) -> list[dict]:
     return rows
 
 
-def summarise(rows: list[dict], n: int, budget: float) -> str:
+def summarise(rows: list[dict], n: int, budget: float, version: str) -> str:
     everything = [r for r in rows if r["n"] == n]
     gaps = [r for r in everything if r["known_gap"]]
     mine = [r for r in everything if not r["known_gap"]]
@@ -101,7 +103,8 @@ def summarise(rows: list[dict], n: int, budget: float) -> str:
     should_be_clean = [r for r in mine if r["expect"] == "clean"]
     should_flag = [r for r in mine if r["expect"] != "clean"]
     return (
-        f"N={n} ({prompt_hash(n)}): correct {sum(r['correct'] for r in mine)}/{len(mine)} · "
+        f"N={n} ({prompt_hash(n, version)}): "
+        f"correct {sum(r['correct'] for r in mine)}/{len(mine)} · "
         f"cards on should-be-clean {sum(r['card'] for r in should_be_clean)}/{len(should_be_clean)}"
         f" · moves caught {sum(r['correct'] for r in should_flag)}/{len(should_flag)} · "
         f"span rejected {sum(not r['span_valid'] for r in mine)} · "
@@ -112,7 +115,7 @@ def summarise(rows: list[dict], n: int, budget: float) -> str:
     )
 
 
-async def main(ns: list[int], out: str | None, budget: float) -> int:
+async def main(ns: list[int], out: str | None, budget: float, version: str) -> int:
     try:
         settings = Settings(classifier_backend="litellm")
     except ValidationError:
@@ -125,7 +128,7 @@ async def main(ns: list[int], out: str | None, budget: float) -> int:
     )
     rows = []
     for n in ns:
-        rows += await replay(settings, n, cases)
+        rows += await replay(settings, n, cases, version)
     for r in rows:
         mark = "ok" if r["correct"] else ("gap" if r["known_gap"] else "--")
         detail = r["fail_reason"] or (
@@ -137,7 +140,7 @@ async def main(ns: list[int], out: str | None, budget: float) -> int:
         )
     print()
     for n in ns:
-        print(summarise(rows, n, budget))
+        print(summarise(rows, n, budget, version))
     if out:
         with open(out, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=FIELDS)
@@ -152,5 +155,6 @@ if __name__ == "__main__":
     parser.add_argument("--n", type=int, nargs="+", default=[0, 5])
     parser.add_argument("--csv", dest="out")
     parser.add_argument("--budget", type=float, default=2.5, help="Budget to compare against.")
+    parser.add_argument("--prompt", default=PROMPT_VERSION, help="Prompt version to replay.")
     args = parser.parse_args()
-    sys.exit(asyncio.run(main(args.n, args.out, args.budget)))
+    sys.exit(asyncio.run(main(args.n, args.out, args.budget, args.prompt)))

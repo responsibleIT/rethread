@@ -12,7 +12,8 @@ from app.classifier.base import Route
 # v2: ids and set from doc/meta/CLASSIFIER.md section 4.
 # v3: plainer wording for arg_every_step.
 # v4: arg_unsupported, for claims stated with nothing behind them.
-COPY_VERSION = "2026-09-v4"
+# v5: arg_misrepresents, for straw man (prompt v11 only; earlier prompts never offer it).
+COPY_VERSION = "2026-10-v5"
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,7 @@ LINES: dict[str, Line] = {
             "arg_every_step", Route.ARGUMENT, None, "Is each step in this chain certain to happen?"
         ),
         Line("arg_unsupported", Route.ARGUMENT, None, "What is this based on?"),
+        Line("arg_misrepresents", Route.ARGUMENT, None, "Is that what they actually said?"),
         Line(
             "arg_doing_the_work",
             Route.ARGUMENT,
@@ -50,6 +52,8 @@ LINES: dict[str, Line] = {
 
 # The one argument line with its own threshold and its own colour on the card.
 UNSUPPORTED = "arg_unsupported"
+# Straw man: only with context, and only from a prompt that offers this line.
+MISREPRESENTS = "arg_misrepresents"
 
 COPY_HASH = hashlib.sha256(
     json.dumps([asdict(line) for line in LINES.values()], sort_keys=True).encode()

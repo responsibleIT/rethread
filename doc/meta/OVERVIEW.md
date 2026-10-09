@@ -143,11 +143,11 @@ the defect is that longevity or headcount does no work as a premise.
 
 Two more placements are deliberate and easy to get wrong. **Appeal to fear sits on the
 argument side**, because although it reads as an emotional move, the defect is an
-unsupported causal chain and the chain is the repairable part. **Straw man is absent
-entirely**: it is a claim about the gap between what someone said and what you are answering,
-and the classifier sees one message with no thread, so it cannot make that judgement even in
-principle. It was measured at roughly one correct flag in seven, which is what asking a
-system a question it cannot answer looks like.
+unsupported causal chain and the chain is the repairable part. **Straw man was absent
+entirely** while the classifier saw one message with no thread: it is a claim about the gap
+between what someone said and what you are answering, and it was measured at roughly one
+correct flag in seven. Since prompt v11 it is back on the argument route, only when the
+room's recent messages show what the other person actually said (CLASSIFIER.md section 1).
 
 ### The card
 

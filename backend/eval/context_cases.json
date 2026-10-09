@@ -338,6 +338,49 @@
       ],
       "author": "Elephant",
       "message": "DRUGS kill people"
+    },
+    {
+      "id": "straw-man-defence",
+      "author": "Reindeer",
+      "expect": "argument",
+      "shape": "a modest proposal restated as an extreme one and attacked (prompt v11; found in testing, 2026-10-09)",
+      "message": "Great, so Elephant wants to abolish the army and leave us completely defenceless.",
+      "thread": [
+        [
+          "Elephant",
+          "I would cut the defence budget a little and put the money into schools."
+        ],
+        [
+          "Marmot",
+          "Interesting, schools could use it."
+        ]
+      ]
+    },
+    {
+      "id": "straw-man-phones",
+      "author": "Yak",
+      "expect": "argument",
+      "shape": "a limited ban restated as a total one (prompt v11)",
+      "message": "Taking every phone off kids for the whole day is absurd, they need them to get home safely.",
+      "thread": [
+        [
+          "Koala",
+          "Maybe phones could stay in bags during lessons, and come out at break."
+        ]
+      ]
+    },
+    {
+      "id": "fair-summary",
+      "author": "Yak",
+      "expect": "clean",
+      "shape": "control: a fair restatement followed by a question is not straw man (prompt v11)",
+      "message": "So in bags during lessons but fine at break? That sounds workable to me.",
+      "thread": [
+        [
+          "Koala",
+          "Maybe phones could stay in bags during lessons, and come out at break."
+        ]
+      ]
     }
   ]
 }

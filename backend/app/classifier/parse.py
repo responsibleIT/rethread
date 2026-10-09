@@ -10,6 +10,7 @@ import json
 import re
 
 from app.classifier.base import Route, Verdict
+from app.classifier.copy_set import MISREPRESENTS
 
 _FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
 
@@ -34,7 +35,7 @@ def parse_verdict(content: str | None) -> Verdict:
         # Models sometimes reason out loud before the JSON despite being told not to. Take the
         # last complete object in the reply; every other check below still applies. A reply
         # cut off before its object closed stays unparseable and fails open.
-        data = _last_object(raw)
+        data = last_object(raw, "fallacious")
         if data is None:
             raise UnusableOutput("unparseable") from None
     if not isinstance(data, dict):
@@ -62,8 +63,9 @@ def parse_verdict(content: str | None) -> Verdict:
     if not isinstance(line_id, str):
         raise UnusableOutput("unknown_line")
     move = move.strip().lower() if isinstance(move, str) else None
-    if move and "straw" in move:
-        # Never reintroduce straw man (CLASSIFIER.md section 1), even if the model does.
+    if move and "straw" in move and line_id != MISREPRESENTS:
+        # Straw man only through its own line, which only prompt v11 on offers. Earlier
+        # prompts forbid it, and a model returning it anyway is not trusted (CLASSIFIER.md 1).
         raise UnusableOutput("straw_man")
 
     return Verdict(
@@ -76,7 +78,8 @@ def parse_verdict(content: str | None) -> Verdict:
     )
 
 
-def _last_object(text: str) -> dict | None:
+def last_object(text: str, key: str) -> dict | None:
+    """The last complete JSON object in `text` that has `key`, if any."""
     decoder = json.JSONDecoder()
     found = None
     for start in (i for i, ch in enumerate(text) if ch == "{"):
@@ -84,6 +87,6 @@ def _last_object(text: str) -> dict | None:
             value, _ = decoder.raw_decode(text, start)
         except json.JSONDecodeError:
             continue
-        if isinstance(value, dict) and "fallacious" in value:
+        if isinstance(value, dict) and key in value:
             found = value
     return found

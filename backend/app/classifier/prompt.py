@@ -18,6 +18,9 @@ v9: unsupported claims include sweeping claims about a country, a people, a gove
 v10: the same rules rewritten from principles instead of patches: moves defined by shape, one
     tone rule, one context principle, examples rebalanced by category. Switched on 2026-09-26
     for live testing.
+v11: straw man, only from context and through its own line (arg_misrepresents); leans
+    towards flagging on purpose, for the workshop; the earlier messages are read to understand
+    the one judged. Switched on 2026-10-09.
 See doc/meta/CLASSIFIER.md section 3 for the reasons behind each version.
 """
 
@@ -26,13 +29,13 @@ from pathlib import Path
 
 from app.classifier.base import Thread
 
-PROMPT_VERSION = "v10"
+PROMPT_VERSION = "v11"
 
 PROMPTS = Path(__file__).parent / "prompts"
 
 
 def load_prompt(version: str) -> str:
-    """A prompt version by name (v1 to v10), for comparisons; the app runs PROMPT_VERSION."""
+    """A prompt version by name (v1 to v11), for comparisons; the app runs PROMPT_VERSION."""
     return (PROMPTS / f"{version}.txt").read_text(encoding="utf-8")
 
 

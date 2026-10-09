@@ -4,7 +4,8 @@ The prompt, the contract it must satisfy, how to call it through the HvA proxy, 
 for Claude Code.
 
 This supersedes the earlier version of the prompt in two ways. The model no longer writes the
-card text, it selects a line from a fixed set. And straw man has been removed entirely.
+card text, it selects a line from a fixed set. And straw man was removed entirely; since
+prompt v11 it is back, but only from context (section 1).
 
 ---
 
@@ -28,10 +29,19 @@ ridicule, contempt, appeal to tradition.
 **Aimed at the argument:** false dilemma, hasty generalisation, slippery slope, false cause,
 appeal to fear or consequences.
 
-**Straw man is absent from both lists on purpose.** It is a claim about the gap between what
-someone said and what you are answering, and the classifier sees one message with no thread.
-It cannot make that judgement even in principle, and it was measured at roughly one correct
-flag in seven. Do not add it back because it looks like an omission.
+**Straw man was absent from both lists on purpose, up to prompt v10.** It is a claim about the
+gap between what someone said and what you are answering, and the classifier saw one message
+with no thread. It could not make that judgement even in principle, and it was measured at
+roughly one correct flag in seven.
+
+**Since prompt v11 (2026-10-09) it is on the argument route, from context only.** The
+classifier now sees the room's last messages, so the gap can be seen when the other person's
+words are in the thread. Three guards keep the old failure out: it has its own line
+(`arg_misrepresents`, "Is that what they actually said?"), offered only by v11 on; the parser
+rejects any straw man that does not come through that line (`straw_man`); and a straw man on
+a message checked with no context fails open (`straw_man_without_context`). Its context is
+the last `CONTEXT_MESSAGES` messages only: a misrepresentation of something said earlier is
+invisible.
 
 **Appeal to fear routes to the argument side**, although it reads as an emotional move,
 because the defect is an unsupported causal chain and the chain is the repairable part.
@@ -269,6 +279,29 @@ labelled set below. It was switched on without that test, to judge it in live se
 instead; every session records the prompt hash, so v9 and v10 sessions can be compared in
 History. Going back is one line: `PROMPT_VERSION = "v9"`.
 
+**v11 (2026-10-09), running since the same day.** Two changes, both decided for the
+workshop rather than measured into place:
+
+- **Straw man, from context** (section 1). Found in testing: the model was already calling
+  "you hate our country and want to cut the military to zero" a straw man when asked, and
+  the parser threw it away.
+- **Leans towards flagging, on purpose.** "Favour precision" (when a charitable reading
+  exists, return clean) and "most messages contain no fallacious move" are gone, replaced by
+  "lean towards flagging": a plausible move is flagged and the doubt goes into the
+  confidence. The list of what is not a fallacy is shorter (confident and unhedged claims,
+  sarcasm with a point, short messages and being wrong are no longer named). Kept from v10:
+  grammar and second-language English are never a fallacy, the span rules, and the context
+  principle. The earlier messages are now read to understand the judged one, not only to
+  clear it.
+
+Harness at N=5, with the three new straw man cases (22 in all, 19 scored): v11 19 of 19, no
+card on the 10 should-be-clean cases, both straw men caught and the fair summary left
+alone; v10 15 of 19 on the same set (it called the defence straw man an ad hominem and missed
+the phones one). With no context (N=0) v11 shows cards on the two teasing cases, which is
+the intended lean: the room's thread is what clears them. Expect more cards in sessions than
+under v10, mostly on borderline messages the harness does not hold; the lean was asked for,
+not measured. Going back is one line: `PROMPT_VERSION = "v10"`.
+
 ### Judging on real messages
 
 `python -m app.classifier.labelling export` writes the messages stored in development
@@ -372,10 +405,14 @@ The model chooses an id. The application looks up the text. The model never writ
 | `arg_every_step` | argument | Is each step in this chain certain to happen? |
 | `arg_doing_the_work` | argument | Is that step doing the work you think it is? |
 | `arg_unsupported` | argument | What is this based on? |
+| `arg_misrepresents` | argument | Is that what they actually said? (prompt v11 on) |
 
 The set lives in configuration, is versioned, and is hashed into the session's configuration
 snapshot alongside the prompt hash, so a change between the pilot and a session is visible in
 the record.
+
+**Copy v5 (2026-10-09).** Adds `arg_misrepresents` for straw man. Prompts up to v10 never
+list it, so they cannot choose it; sessions from before carry the v4 copy hash.
 
 **Copy v3 (2026-09-24).** `arg_every_step` was "Is every step here as likely as the first?",
 which asked the reader to weigh a chain of probabilities mid-sentence, hard in a second
@@ -497,7 +534,8 @@ for the worst message in a twelve minute round, not the median.
 5. **The prompt and the line set are versioned and hashed** into the frozen configuration.
 6. **The character cap is enforced at the service boundary.**
 7. **The model never writes card text.** It selects a `line_id`.
-8. **Never reintroduce straw man.**
+8. **Straw man only from context, only through its own line.** Never without a context block,
+   and never from a prompt that does not offer `arg_misrepresents` (section 1).
 
 Three backends, one interface, swapped by one environment variable: `scripted` (planted
 phrases, rehearsal and demos), `rule_based` (crude patterns, for building the send path) and

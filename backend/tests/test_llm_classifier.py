@@ -100,6 +100,32 @@ async def test_anything_off_contract_fails_open(monkeypatch, reply, reason):
     assert not result.verdict.flagged and result.line is None
 
 
+STRAW_MAN = {
+    "fallacious": True,
+    "target": "argument",
+    "span": "So you want to scrap the army",
+    "confidence": 0.84,
+    "line_id": "arg_misrepresents",
+    "type": "straw man",
+}
+STRAW_MAN_TEXT = "So you want to scrap the army and leave us defenceless."
+
+
+async def test_straw_man_through_its_own_line_with_context_passes(monkeypatch):
+    from app.classifier.base import ContextLine, Thread
+
+    model_replies(monkeypatch, json.dumps(STRAW_MAN))
+    thread = Thread("Crane", (ContextLine("Ibis", "We could spend a bit less on defence."),))
+    result = await run_check(classifier(), STRAW_MAN_TEXT, budget_s=1.0, thread=thread)
+    assert result.fail_reason is None and result.line.id == "arg_misrepresents"
+
+
+async def test_straw_man_without_context_fails_open(monkeypatch):
+    model_replies(monkeypatch, json.dumps(STRAW_MAN))
+    result = await run_check(classifier(), STRAW_MAN_TEXT, budget_s=1.0)
+    assert result.fail_reason == "straw_man_without_context" and not result.verdict.flagged
+
+
 async def test_a_proxy_timeout_is_recorded_as_a_timeout(monkeypatch):
     model_replies(monkeypatch, raises=litellm.Timeout("slow", "openai/test-model", "openai"))
     assert (await check()).fail_reason == "timeout"
@@ -181,3 +207,26 @@ async def test_reasoning_before_the_json_is_tolerated(monkeypatch):
 async def test_a_reply_cut_off_mid_json_fails_open(monkeypatch):
     model_replies(monkeypatch, 'Some reasoning first.\n\n{"fallacious": true, "target": "argu')
     assert (await check()).fail_reason == "unparseable"
+
+
+async def test_the_writer_reads_its_json_after_prose(monkeypatch):
+    """Seen on 2026-10-09: the writer explained itself before the JSON, and the card failed
+    open as arm_b_unusable."""
+    from app.classifier.base import Route, Verdict
+    from app.classifier.coach import LiteLLMCoach
+
+    reply = {"explanation": "This attacks the person, not the point.", "rewrite": None}
+    model_replies(monkeypatch, "There is only a put-down here.\n\n" + json.dumps(reply))
+    writer = LiteLLMCoach(
+        model="openai/test-model", api_base="https://proxy.invalid/v1", api_key=SecretStr("k")
+    )
+    verdict = Verdict(
+        flagged=True,
+        route=Route.PERSON,
+        move="ad hominem",
+        span="you are too naive",
+        confidence=0.78,
+        line_id="person_about_person",
+    )
+    coaching = await writer.coach("you are too naive", verdict, None, 240)
+    assert coaching.explanation == reply["explanation"] and coaching.status == "declined"

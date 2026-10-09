@@ -1,7 +1,7 @@
 import re
 
-from app.classifier.copy_set import LINES
-from app.classifier.prompt import PROMPT_VERSION, SYSTEM_PROMPT, prompt_hash
+from app.classifier.copy_set import LINES, MISREPRESENTS
+from app.classifier.prompt import PROMPT_VERSION, SYSTEM_PROMPT, load_prompt, prompt_hash
 
 
 def test_the_prompt_offers_exactly_the_line_set():
@@ -14,10 +14,15 @@ def test_every_example_uses_a_line_from_the_set():
     assert used and used <= set(LINES)
 
 
-def test_straw_man_is_never_offered():
-    # Mentioned once, to forbid it; never as a type the model may return.
-    assert '"straw man"' not in SYSTEM_PROMPT
-    assert "Never return it." in " ".join(SYSTEM_PROMPT.split())  # Ignore line wrapping.
+def test_straw_man_only_from_v11_and_only_with_context():
+    # Up to v10 it is mentioned once, to forbid it.
+    for version in ("v9", "v10"):
+        old = load_prompt(version)
+        assert '"straw man"' not in old and MISREPRESENTS not in old
+        assert "Never return it." in " ".join(old.split())  # Ignore line wrapping.
+    # From v11 it has its own line, and is never offered without a context block.
+    new = " ".join(load_prompt("v11").split())
+    assert MISREPRESENTS in new and "Without a context block, never return straw man." in new
 
 
 def test_hash_names_its_version():

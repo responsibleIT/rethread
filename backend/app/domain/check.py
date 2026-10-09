@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 
 from app.classifier.base import Classifier, Thread, Verdict
-from app.classifier.copy_set import LINES, Line
+from app.classifier.copy_set import LINES, MISREPRESENTS, Line
 from app.classifier.parse import UnusableOutput
 from app.domain.decision import Outcome
 
@@ -49,6 +49,9 @@ def _validate(verdict: Verdict, text: str, thread: Thread | None) -> tuple[Line 
         return None, "route_line_mismatch"
     if not 0.0 <= verdict.confidence <= 1.0:
         return None, "confidence_out_of_range"
+    if line.id == MISREPRESENTS and not (thread and thread.before):
+        # Misrepresenting someone needs what they said; with no context there is nothing.
+        return None, "straw_man_without_context"
     return line, None
 
 

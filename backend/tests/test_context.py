@@ -174,6 +174,7 @@ def test_the_room_sends_what_exists_without_padding_and_nothing_leaks(
 async def test_the_prompt_v4_examples_come_back_clean_with_context():
     """If either is flagged, the charitable reading paragraph is not doing its job."""
     from app.classifier.harness import CASES, replay
+    from app.classifier.prompt import PROMPT_VERSION
 
     settings = Settings(classifier_backend="litellm")
     cases = [
@@ -181,5 +182,5 @@ async def test_the_prompt_v4_examples_come_back_clean_with_context():
         for c in json.loads(CASES.read_text())["cases"]
         if c["id"] in ("prompt-example-nephew", "prompt-example-dilemma")
     ]
-    rows = await replay(settings, 5, cases)
+    rows = await replay(settings, 5, cases, PROMPT_VERSION)
     assert [r["flagged"] for r in rows] == [False, False], rows

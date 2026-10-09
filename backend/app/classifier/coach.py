@@ -22,7 +22,7 @@ from pydantic import SecretStr
 
 from app.classifier.base import Route, Thread, Verdict
 from app.classifier.copy_set import UNSUPPORTED
-from app.classifier.parse import UnusableOutput
+from app.classifier.parse import UnusableOutput, last_object
 
 # v2: an ethics section (no euphemisms for demeaning messages, may offer no rewrite) and no
 # added support on any route.
@@ -167,7 +167,11 @@ class LiteLLMCoach:
         try:
             data = json.loads(fenced.group(1) if fenced else raw)
         except json.JSONDecodeError:
-            raise UnusableOutput("arm_b_unusable") from None
+            # As with the check: the model sometimes reasons out loud first. Take the last
+            # complete object; validate() still applies to it.
+            data = last_object(raw, "explanation")
+            if data is None:
+                raise UnusableOutput("arm_b_unusable") from None
         if not isinstance(data, dict):
             raise UnusableOutput("arm_b_unusable")
         return validate(data.get("explanation"), data.get("rewrite"), text, char_cap)
