@@ -100,6 +100,16 @@ async def test_anything_off_contract_fails_open(monkeypatch, reply, reason):
     assert not result.verdict.flagged and result.line is None
 
 
+async def test_a_span_with_straightened_quotes_still_matches(monkeypatch):
+    """Seen on 2026-10-09: a phone typed "It’s", the model copied back "It's", and the card
+    was lost as span_not_in_text. The card must still mark the author's own characters."""
+    text = "It’s about choosing between freedom and equality — and we have to choose."
+    span = "It's about choosing between freedom and equality - and we have to choose."
+    model_replies(monkeypatch, json.dumps({**GOOD, "span": span}))
+    result = await run_check(classifier(), text, budget_s=1.0)
+    assert result.fail_reason is None and result.verdict.span == text
+
+
 STRAW_MAN = {
     "fallacious": True,
     "target": "argument",

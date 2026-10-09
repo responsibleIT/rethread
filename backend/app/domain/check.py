@@ -7,6 +7,7 @@ happens with context switched on is a finding in itself.
 """
 
 import asyncio
+import dataclasses
 import logging
 import time
 from dataclasses import dataclass
@@ -33,13 +34,30 @@ class CheckResult:
         return self.fail_reason is not None
 
 
+# Characters a model tends to "straighten" when it copies a span back: phones type curly
+# quotes and long dashes, models often return plain ones. One character for one, so a match
+# in the plain version sits at the same place in the original.
+_PLAIN = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-", "\u00a0": " "})
+
+
+def author_span(span: str | None, text: str) -> str | None:
+    """The span as the author wrote it: exact, or found after straightening quotes and
+    dashes on both sides, in which case the author's own characters are returned."""
+    if not span:
+        return None
+    if span in text:
+        return span
+    at = text.translate(_PLAIN).find(span.translate(_PLAIN))
+    return text[at : at + len(span)] if at >= 0 else None
+
+
 def _validate(verdict: Verdict, text: str, thread: Thread | None) -> tuple[Line | None, str | None]:
     """Return the copy line for a flagged verdict, or a reason it is unusable."""
     if not verdict.flagged:
         return None, None
-    if not verdict.span or verdict.span not in text:
+    if author_span(verdict.span, text) is None:
         # A card must never describe words the author did not write.
-        if verdict.span and thread and any(verdict.span in c.text for c in thread.before):
+        if thread and any(author_span(verdict.span, c.text) for c in thread.before):
             return None, "span_from_context"
         return None, "span_not_in_text"
     line = LINES.get(verdict.line_id or "")
@@ -81,6 +99,9 @@ async def run_check(
     line, reason = _validate(verdict, text, thread)
     if reason:
         return CheckResult(Verdict.clean(), None, elapsed(), reason, tokens, sent)
+    if verdict.flagged:
+        # The card highlights the span in the author's text, so it must be their characters.
+        verdict = dataclasses.replace(verdict, span=author_span(verdict.span, text))
     return CheckResult(verdict, line, elapsed(), None, tokens, sent)
 
 
