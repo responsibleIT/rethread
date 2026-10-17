@@ -78,8 +78,8 @@ export function Consent({ code, onJoined }: Props) {
           <p>
             <strong>
               {info.stores_messages
-                ? 'In this test session, your messages and made-up name are kept.'
-                : 'In this test session, your made-up name is kept; messages are deleted when the session ends.'}
+                ? 'In this test session, messages are deleted when the session ends.'
+                : 'In this test session, messages are deleted when the session ends.'}
             </strong>{' '}
             Your IP address is never logged. We never ask who you are.
           </p>
