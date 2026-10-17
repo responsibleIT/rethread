@@ -172,8 +172,8 @@ class Session:
     assist_on: bool = True
     # The big screen's gauge, and the hottest it got this round.
     thermometer: Thermometer = field(default_factory=Thermometer)
-    temperature: Level = Level.ICE
-    peak_temperature: Level = Level.ICE
+    temperature: Level = Level.CALM
+    peak_temperature: Level = Level.CALM
 
     def remaining_seconds(self) -> int:
         if self.ends_at is None:

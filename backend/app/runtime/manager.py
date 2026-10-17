@@ -48,7 +48,7 @@ from app.domain.models import (
     now,
 )
 from app.domain.pseudonyms import assign_pseudonym
-from app.domain.temperature import hotter
+from app.domain.temperature import rougher
 from app.runtime import views
 from app.runtime.hub import Hub
 from app.schemas.api import FrozenConfig
@@ -846,7 +846,7 @@ class SessionManager:
         if level == session.temperature:
             return
         session.temperature = level
-        session.peak_temperature = hotter(session.peak_temperature, level)
+        session.peak_temperature = rougher(session.peak_temperature, level)
         await self.hub.to_screens(
             session.id, views.screen_state(session, self._reveals.get(session.id))
         )

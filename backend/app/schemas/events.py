@@ -241,7 +241,8 @@ class ConsoleState(BaseModel):
     )
 
 
-Temperature = Literal["ice", "sun", "hot", "burning"]
+# Shown as weather, from calm to storm.
+Temperature = Literal["calm", "windy", "rain", "storm"]
 
 
 class ScreenState(BaseModel):

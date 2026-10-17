@@ -1,0 +1,130 @@
+/* The wrap-up chart on the room screen. Sized in em, so the screen's font size scales it.
+   Arm colours: validated as a pair for colour-blind separation and contrast, light and dark
+   (dataviz validator, 2026-10-17). Colour follows the arm, never its rank. */
+
+.reveal-chart {
+  --arm-0: #2a78d6;
+  --arm-1: #eb6834;
+  text-align: left;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .reveal-chart {
+    --arm-0: #3987e5;
+    --arm-1: #d95926;
+  }
+}
+
+:root[data-theme='dark'] .reveal-chart {
+  --arm-0: #3987e5;
+  --arm-1: #d95926;
+}
+
+.reveal-chart .arm-0 { background: var(--arm-0); }
+.reveal-chart .arm-1 { background: var(--arm-1); }
+
+.reveal-legend {
+  list-style: none;
+  padding: 0;
+  margin: 0.8em 0 1em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 2em;
+}
+
+.reveal-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.reveal-legend .swatch {
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 3px;
+  flex: none;
+}
+
+.reveal-chart .hint,
+.reveal-sub,
+.reveal-note {
+  color: var(--text-muted);
+}
+
+.reveal-sections {
+  display: grid;
+  gap: 1.4em 3em;
+}
+
+/* Side by side on a projector, so the wrap-up fits one 16:9 screen. */
+@media (min-width: 900px) {
+  .reveal-sections {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.reveal-group {
+  grid-template-columns: minmax(7em, 38%) 1fr;
+}
+
+.reveal-chart h2 {
+  font-size: 1.15em;
+  margin: 0 0 0.5em;
+}
+
+.reveal-sub {
+  margin: 0 0 0.6em;
+  font-size: 0.8em;
+}
+
+.reveal-group {
+  display: grid;
+  gap: 0 1em;
+  align-items: center;
+  padding: 0.25em 0;
+}
+
+.reveal-label {
+  font-size: 0.9em;
+}
+
+/* The total row sets the scale for its half; set apart from the rows that break it down. */
+.reveal-group.total {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.6em;
+  margin-bottom: 0.25em;
+}
+
+.reveal-group.total .reveal-label {
+  font-weight: 600;
+}
+
+.reveal-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px; /* The surface gap between adjacent bars. */
+}
+
+.reveal-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 0.9em;
+}
+
+.reveal-bar {
+  height: 100%;
+  min-width: 2px; /* A zero still shows where the bar would start. */
+  border-radius: 0 4px 4px 0; /* Rounded data end, square at the baseline. */
+}
+
+.reveal-value {
+  font-size: 0.75em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.reveal-note {
+  margin-top: 1em;
+  font-size: 0.8em;
+}

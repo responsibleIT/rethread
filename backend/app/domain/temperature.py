@@ -1,12 +1,13 @@
-"""The room's temperature, for the big screen: a playful gauge, not a measurement.
+"""The room's temperature, for the big screen: a playful gauge, not a measurement. It is
+shown as weather: calm, windy, rain, storm.
 
 Heat comes from messages that went out while the tool still flagged them (sent as is, or
 posted with the card suppressed). Every event fades with a half-life, so a session that
 calmed down cools again, and clean messages dilute it: a lively, mostly civil session stays
-warm even with the odd flag. Ice means the session is quiet: few messages, and no heat left.
+windy even with the odd flag. Calm means the session is quiet: few messages, and no heat left.
 
-Heating is immediate; cooling is one step at a time, so a heated session never drops
-straight from burning to ice.
+Heating is immediate; cooling is one step at a time, so a stormy session never drops
+straight from storm to calm.
 
 One gauge for the whole session, divided by headcount: it never points at a room or a
 person. Only timestamps and weights are kept, in memory, never text.
@@ -17,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 
-# Heat lingers longer than activity: after a row, the room stays warm for a while.
+# Heat lingers longer than activity: after a row, the weather takes a while to clear.
 HEAT_HALF_LIFE_S = 75.0
 ACTIVITY_HALF_LIFE_S = 45.0
 # Cooling goes down one level at most this often.
@@ -27,31 +28,31 @@ COOL_STEP_S = 20.0
 # less: asking for evidence is not the same as escalating.
 WEIGHTS = {"person": 1.0, "argument": 1.0, "unsupported": 0.5}
 
-# The session is quiet (ice) with fewer recent messages than this in all, or per person, and
+# The session is quiet (calm) with fewer recent messages than this in all, or per person, and
 # less heat than EMBERS left. At full pace (8 messages in 6 minutes) each person has about
 # 1.4 recent messages.
 QUIET_TOTAL = 3.0
 QUIET_PER_PERSON = 0.5
 EMBERS = 0.5
-# Hot, then burning, needs all three: enough recent heat in all (so a small room is not set
-# on fire by two cards), per person, and as a share of the recent messages (so clean
-# messages dilute it). About two flagged messages sent anyway within a minute make it hot,
-# three or more in quick succession make it burn.
-HOT_TOTAL, HOT_PER_PERSON, HOT_SHARE = 1.5, 0.15, 0.25
-BURNING_TOTAL, BURNING_PER_PERSON, BURNING_SHARE = 3.0, 0.4, 0.4
+# Rain, then storm, needs all three: enough recent heat in all (so two cards do not bring a
+# storm to a small room), per person, and as a share of the recent messages (so clean
+# messages dilute it). About two flagged messages sent anyway within a minute bring rain,
+# three or more in quick succession a storm.
+RAIN_TOTAL, RAIN_PER_PERSON, RAIN_SHARE = 1.5, 0.15, 0.25
+STORM_TOTAL, STORM_PER_PERSON, STORM_SHARE = 3.0, 0.4, 0.4
 
 
 class Level(StrEnum):
-    ICE = "ice"
-    SUN = "sun"
-    HOT = "hot"
-    BURNING = "burning"
+    CALM = "calm"
+    WINDY = "windy"
+    RAIN = "rain"
+    STORM = "storm"
 
 
 _ORDER = list(Level)
 
 
-def hotter(a: Level, b: Level) -> Level:
+def rougher(a: Level, b: Level) -> Level:
     return max(a, b, key=_ORDER.index)
 
 
@@ -59,7 +60,7 @@ def hotter(a: Level, b: Level) -> Level:
 class Thermometer:
     messages: list[datetime] = field(default_factory=list)
     flags: list[tuple[datetime, float]] = field(default_factory=list)
-    shown: Level = Level.ICE
+    shown: Level = Level.CALM
     shown_since: datetime | None = None
 
     def posted(self, at: datetime, flagged_signal: str | None = None) -> None:
@@ -86,13 +87,13 @@ class Thermometer:
         activity = recent / people
         heat = sum(w * _fade(t, at, HEAT_HALF_LIFE_S) for t, w in self.flags)
         share = heat / recent if recent else 0.0
-        if heat >= BURNING_TOTAL and heat / people >= BURNING_PER_PERSON and share >= BURNING_SHARE:
-            return Level.BURNING
-        if heat >= HOT_TOTAL and heat / people >= HOT_PER_PERSON and share >= HOT_SHARE:
-            return Level.HOT
+        if heat >= STORM_TOTAL and heat / people >= STORM_PER_PERSON and share >= STORM_SHARE:
+            return Level.STORM
+        if heat >= RAIN_TOTAL and heat / people >= RAIN_PER_PERSON and share >= RAIN_SHARE:
+            return Level.RAIN
         if heat < EMBERS and (recent < QUIET_TOTAL or activity < QUIET_PER_PERSON):
-            return Level.ICE
-        return Level.SUN
+            return Level.CALM
+        return Level.WINDY
 
 
 def _fade(then: datetime, at: datetime, half_life: float) -> float:

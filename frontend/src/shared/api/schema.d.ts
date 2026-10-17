@@ -985,12 +985,12 @@ export interface components {
              * Temperature
              * @enum {string}
              */
-            temperature: "ice" | "sun" | "hot" | "burning";
+            temperature: "calm" | "windy" | "rain" | "storm";
             /**
              * Peak Temperature
              * @enum {string}
              */
-            peak_temperature: "ice" | "sun" | "hot" | "burning";
+            peak_temperature: "calm" | "windy" | "rain" | "storm";
             reveal: components["schemas"]["PooledRevealView"] | null;
         };
         /** SendMessage */

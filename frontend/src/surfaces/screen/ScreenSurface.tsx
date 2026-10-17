@@ -4,13 +4,13 @@ import { useParams } from 'react-router-dom'
 import type { ScreenEvent, ScreenState } from '../../shared/api/types'
 import { formatClock, joinUrl } from '../../shared/format'
 import { useSocket } from '../../shared/socket/useSocket'
-import { PooledRevealTable } from '../../shared/ui/PooledRevealTable'
-import { TemperatureIcon } from './TemperatureIcon'
+import { PooledRevealChart } from '../../shared/ui/PooledRevealChart'
+import { WeatherIcon } from './WeatherIcon'
 import './screen.css'
 
 /**
  * The room screen. Read-only, no interaction at all: nothing here can be clicked into a bad
- * state by someone brushing the laptop. Topic, clock, total messages and the room's temperature,
+ * state by someone brushing the laptop. Topic, clock, total messages and the room's weather,
  * then the pooled reveal.
  */
 export default function ScreenSurface() {
@@ -46,7 +46,7 @@ export default function ScreenSurface() {
           <p className="screen-proposition">{state.topic?.proposition}</p>
           <p className="screen-clock">{formatClock(state.remaining_seconds)}</p>
           <p className="screen-label">{state.total_messages} messages so far, across everyone</p>
-          <TemperatureIcon level={state.temperature} />
+          <WeatherIcon level={state.temperature} />
         </div>
       )}
 
@@ -55,11 +55,11 @@ export default function ScreenSurface() {
           <div className="screen-reveal-head">
             <h1>What the tool did</h1>
             <div className="screen-peak">
-              <p className="screen-label">Hottest it got</p>
-              <TemperatureIcon level={state.peak_temperature} size={96} />
+              <p className="screen-label">Roughest weather</p>
+              <WeatherIcon level={state.peak_temperature} size={72} />
             </div>
           </div>
-          {state.reveal && <PooledRevealTable reveal={state.reveal} />}
+          {state.reveal && <PooledRevealChart reveal={state.reveal} />}
         </div>
       )}
     </main>

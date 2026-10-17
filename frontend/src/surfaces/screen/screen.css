@@ -66,6 +66,7 @@
 
 .screen-reveal h1 {
   font-size: 3.5vw;
+  margin: 0;
 }
 
 .screen-reveal-head {
@@ -75,13 +76,24 @@
   gap: 2vw;
 }
 
+/* The roughest weather sits beside the title, label and icon in one line. */
 .screen-peak {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 1vw;
 }
 
-/* ---- The temperature: one gauge for the whole session ------------------------------------ */
+.screen-peak .screen-label {
+  margin: 0;
+}
 
-.temperature {
+.screen-peak .weather {
+  margin: 0;
+}
+
+/* ---- The weather: one gauge for the whole session ---------------------------------------- */
+
+.weather {
   margin: 1vw auto 0;
   display: inline-flex;
   flex-direction: column;
@@ -89,64 +101,75 @@
   gap: 0.4vw;
 }
 
-.temperature figcaption {
+.weather figcaption {
   font-size: 2vw;
   font-weight: 600;
   color: var(--text-muted);
 }
 
-.temperature svg {
+.weather svg {
   overflow: visible;
-  transition: transform 0.6s ease;
 }
 
-.ice-body {
-  fill: #dbeafe;
-  stroke: #7fb2ea;
-  stroke-width: 3;
-}
-
-.ice-shine {
-  stroke: #ffffff;
+.pole {
+  stroke: #6b7280;
   stroke-width: 4;
   stroke-linecap: round;
 }
 
-.sun-rays line {
-  stroke-width: 5;
+.flag { fill: #3f7fd6; }
+
+.flag-flying {
+  transform-origin: 64px 38px;
+  animation: flag-flap 0.8s ease-in-out infinite alternate;
+}
+
+.gusts path {
+  fill: none;
+  stroke: #9db4d3;
+  stroke-width: 4;
   stroke-linecap: round;
+  animation: gust 1.6s ease-in-out infinite;
 }
 
-.temperature-sun .sun-core { fill: #fcd34d; }
-.temperature-sun .sun-rays line { stroke: #fcd34d; }
-.temperature-hot .sun-core { fill: #f59e0b; }
-.temperature-hot .sun-rays line { stroke: #f59e0b; }
-.temperature-burning .sun-core { fill: #ea580c; }
-.temperature-burning .sun-rays line { stroke: #f97316; }
+.cloud-grey { fill: #a7b1c2; }
+.cloud-dark { fill: #4a5268; }
 
-.temperature-hot .sun-rays,
-.temperature-burning .sun-rays {
-  transform-origin: 60px 60px;
-  animation: sun-spin 24s linear infinite;
+.drops line {
+  stroke: #3f7fd6;
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: rain-fall 0.7s linear infinite;
 }
 
-.temperature-burning .sun-rays {
-  animation: sun-spin 10s linear infinite, sun-flicker 0.9s ease-in-out infinite alternate;
+.bolt {
+  fill: #facc15;
+  animation: bolt-flash 2.4s steps(1) infinite;
 }
 
-.temperature-burning .sun-core {
-  filter: drop-shadow(0 0 10px #f97316);
+@keyframes flag-flap {
+  to { transform: skewY(-4deg) scaleX(0.96); }
 }
 
-@keyframes sun-spin {
-  to { transform: rotate(360deg); }
+@keyframes gust {
+  0% { transform: translateX(-6px); opacity: 0.3; }
+  50% { opacity: 1; }
+  100% { transform: translateX(6px); opacity: 0.3; }
 }
 
-@keyframes sun-flicker {
-  from { opacity: 0.75; }
-  to { opacity: 1; }
+@keyframes rain-fall {
+  from { transform: translate(4px, -6px); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: translate(-6px, 8px); opacity: 0; }
+}
+
+@keyframes bolt-flash {
+  0%, 100% { opacity: 1; }
+  8% { opacity: 0.2; }
+  12% { opacity: 1; }
+  50% { opacity: 0.85; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .temperature .sun-rays { animation: none; }
+  .weather * { animation: none !important; }
 }
