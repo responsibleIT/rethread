@@ -264,13 +264,6 @@ table.list td.num {
 
 /* ---- Debug (DEBUG_CONSOLE only) ------------------------------------------------------- */
 
-.debug-banner {
-  background: var(--danger);
-  color: #fff;
-  padding: 8px 24px;
-  font-size: 0.9rem;
-}
-
 .debug-checks {
   margin-top: 16px;
   overflow-x: auto;
