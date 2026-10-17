@@ -23,10 +23,28 @@
 .reveal-chart .arm-0 { background: var(--arm-0); }
 .reveal-chart .arm-1 { background: var(--arm-1); }
 
+.reveal-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 2.5em;
+  margin: 0.8em 0 1em;
+}
+
+.reveal-total {
+  margin: 0;
+  font-size: 1.1em;
+}
+
+.reveal-total strong {
+  font-size: 1.6em;
+  font-variant-numeric: tabular-nums;
+}
+
 .reveal-legend {
   list-style: none;
   padding: 0;
-  margin: 0.8em 0 1em;
+  margin: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.4em 2em;

@@ -37,8 +37,12 @@ const DID: Measure[] = [
  * labelled with its count. Each half has its own scale, set by its total row. Pooled by arm, never by room. The console keeps the full table.
  */
 export function PooledRevealChart({ reveal }: { reveal: PooledReveal }) {
-  const arms = Object.keys(reveal.conditions)
+  const all = Object.keys(reveal.conditions)
   const totals = (arm: string) => reveal.conditions[arm]!
+  // An arm nobody wrote in is left out; colour still follows the arm, never its position.
+  const arms = all.filter((arm) => totals(arm).messages > 0)
+  const colour = (arm: string) => `arm-${all.indexOf(arm)}`
+  const messages = all.reduce((sum, arm) => sum + totals(arm).messages, 0)
 
   const measure = (list: Measure[]) =>
     list
@@ -57,30 +61,43 @@ export function PooledRevealChart({ reveal }: { reveal: PooledReveal }) {
   const did = measure(DID)
   const anyCards = arms.some((arm) => totals(arm).shown > 0)
 
+  if (messages === 0) {
+    return (
+      <div className="reveal-chart">
+        <p className="reveal-sub">No messages were sent this round.</p>
+      </div>
+    )
+  }
+
   return (
     <div className="reveal-chart">
+      <div className="reveal-top">
+      <p className="reveal-total">
+        <strong>{messages}</strong> {messages === 1 ? 'message' : 'messages'} in total
+      </p>
       <ul className="reveal-legend">
-        {arms.map((arm, i) => (
+        {arms.map((arm) => (
           <li key={arm}>
-            <span className={`swatch arm-${i}`} />
+            <span className={`swatch ${colour(arm)}`} />
             <strong>{ARM_NAME[arm] ?? arm}</strong>
             {ARM_HINT[arm] && <span className="hint"> · {ARM_HINT[arm]}</span>}
           </li>
         ))}
       </ul>
+      </div>
 
       <div className="reveal-sections">
       <section>
         <h2>How often the tool spoke up</h2>
         {spoke.map((m) => (
-          <Group key={m.label} {...m} arms={arms} max={scale(spoke)} />
+          <Group key={m.label} {...m} colour={colour} max={scale(spoke)} />
         ))}
       </section>
 
       <section>
         <h2>What people did with a card</h2>
         {anyCards ? (
-          did.map((m) => <Group key={m.label} {...m} arms={arms} max={scale(did)} />)
+          did.map((m) => <Group key={m.label} {...m} colour={colour} max={scale(did)} />)
         ) : (
           <p className="reveal-sub">No cards were shown this round.</p>
         )}
@@ -97,13 +114,13 @@ export function PooledRevealChart({ reveal }: { reveal: PooledReveal }) {
 function Group({
   label,
   bars,
-  arms,
+  colour,
   max,
   total,
 }: {
   label: string
   bars: { arm: string; value: number | null }[]
-  arms: string[]
+  colour: (arm: string) => string
   max: number
   total?: boolean
 }) {
@@ -118,7 +135,7 @@ function Group({
             ) : (
               <>
                 <span
-                  className={`reveal-bar arm-${arms.indexOf(arm)}`}
+                  className={`reveal-bar ${colour(arm)}`}
                   style={{ width: `${(value / max) * 100}%` }}
                   role="img"
                   aria-label={`${ARM_NAME[arm] ?? arm}: ${value}`}
