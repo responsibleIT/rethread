@@ -3,6 +3,11 @@
 # variables ($host, $http_upgrade...) are left alone, because no such environment variable
 # exists.
 
+# No IP addresses in any log: the participant letter promises it. No access log at all, and
+# only critical errors, since nginx's error lines name the client's address.
+access_log off;
+error_log /dev/stderr crit;
+
 server {
     listen 80;
     server_name ${DOMAIN};

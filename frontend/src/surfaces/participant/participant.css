@@ -30,10 +30,46 @@
   font-size: 1.5rem;
 }
 
+.consent p,
+.consent li {
+  font-size: 0.95rem;
+}
+
+.consent h2 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.4rem;
+  color: var(--accent);
+}
+
+.consent ul {
+  padding-left: 1.1rem;
+  margin: 0;
+}
+
+.consent li + li {
+  margin-top: 0.35rem;
+}
+
 .consent .storage-line {
-  padding: 0.75rem;
+  padding: 0.25rem 0.75rem;
   border-radius: var(--radius);
   background: var(--surface-2);
+}
+
+.consent .contacts {
+  margin-top: 1.25rem;
+  font-size: 0.9rem;
+}
+
+.consent .contacts summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.consent .contacts p {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 
 .consent .check {
