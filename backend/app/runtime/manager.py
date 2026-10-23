@@ -688,7 +688,7 @@ class SessionManager:
         message = Message(new_id(), client_id, participant.id, participant.pseudonym, text, now())
         room.messages.append(message)
         room.message_count += 1
-        session.thermometer.posted(message.posted_at, flagged_signal)
+        room.thermometer.posted(message.posted_at, flagged_signal)
         # The counter drops only when a message is actually posted (OVERVIEW rule 4).
         participant.figures.posted += 1
         # Store before announcing, so any message a phone has seen is already on record.
@@ -842,11 +842,15 @@ class SessionManager:
     async def _update_temperature(self, session: Session) -> None:
         """Heat fades with time, so the gauge is read on every tick, not only on a post.
         The screen hears about it only when the level changes."""
-        level = session.thermometer.read(now(), len(session.participants))
-        if level == session.temperature:
+        changed = False
+        for room in session.rooms.values():
+            level = room.thermometer.read(now(), len(room.participant_ids))
+            if level != room.temperature:
+                room.temperature = level
+                room.peak_temperature = rougher(room.peak_temperature, level)
+                changed = True
+        if not changed:
             return
-        session.temperature = level
-        session.peak_temperature = rougher(session.peak_temperature, level)
         await self.hub.to_screens(
             session.id, views.screen_state(session, self._reveals.get(session.id))
         )

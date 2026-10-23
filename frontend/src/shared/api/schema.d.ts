@@ -945,6 +945,24 @@ export interface components {
              */
             notices: components["schemas"]["NoticeView"][];
         };
+        /**
+         * RoomWeather
+         * @description One room on the big screen: its label and weather, never its arm or who is in it.
+         */
+        RoomWeather: {
+            /** Label */
+            label: string;
+            /**
+             * Weather
+             * @enum {string}
+             */
+            weather: "calm" | "windy" | "rain" | "storm";
+            /**
+             * Roughest
+             * @enum {string}
+             */
+            roughest: "calm" | "windy" | "rain" | "storm";
+        };
         /** RoundEnded */
         RoundEnded: {
             /**
@@ -957,7 +975,7 @@ export interface components {
         };
         /**
          * ScreenState
-         * @description Room screen snapshot: topic, clock, total messages, the session's temperature, and
+         * @description Room screen snapshot: topic, clock, total messages, each room's weather, and
          *     the pooled reveal at the end.
          */
         ScreenState: {
@@ -981,16 +999,8 @@ export interface components {
             remaining_seconds: number;
             /** Total Messages */
             total_messages: number;
-            /**
-             * Temperature
-             * @enum {string}
-             */
-            temperature: "calm" | "windy" | "rain" | "storm";
-            /**
-             * Peak Temperature
-             * @enum {string}
-             */
-            peak_temperature: "calm" | "windy" | "rain" | "storm";
+            /** Rooms */
+            rooms: components["schemas"]["RoomWeather"][];
             reveal: components["schemas"]["PooledRevealView"] | null;
         };
         /** SendMessage */

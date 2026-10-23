@@ -35,7 +35,7 @@ export function AboutButton() {
               <li>Never who is in which room. Someone who is stuck rejoins and is reseated.</li>
               <li>Cards appear only on their author's phone.</li>
               <li>The reveal pools by arm, never by room.</li>
-              <li>The big screen shows one temperature for the whole session, never per room.</li>
+              <li>The big screen shows each room's weather by its number, never its arm.</li>
             </ul>
 
             <h3>Worth saying out loud</h3>

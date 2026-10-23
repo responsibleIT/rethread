@@ -5,7 +5,7 @@ import type { ScreenEvent, ScreenState } from '../../shared/api/types'
 import { formatClock, joinUrl } from '../../shared/format'
 import { useSocket } from '../../shared/socket/useSocket'
 import { PooledRevealChart } from '../../shared/ui/PooledRevealChart'
-import { WeatherIcon } from './WeatherIcon'
+import { RoomWeatherGrid } from './WeatherIcon'
 import './screen.css'
 
 /**
@@ -46,7 +46,7 @@ export default function ScreenSurface() {
           <p className="screen-proposition">{state.topic?.proposition}</p>
           <p className="screen-clock">{formatClock(state.remaining_seconds)}</p>
           <p className="screen-label">{state.total_messages} messages so far, across everyone</p>
-          <WeatherIcon level={state.temperature} />
+          <RoomWeatherGrid rooms={state.rooms} />
         </div>
       )}
 
@@ -56,7 +56,7 @@ export default function ScreenSurface() {
             <h1>What the tool did</h1>
             <div className="screen-peak">
               <p className="screen-label">Roughest weather</p>
-              <WeatherIcon level={state.peak_temperature} size={72} />
+              <RoomWeatherGrid rooms={state.rooms} roughest />
             </div>
           </div>
           {state.reveal && <PooledRevealChart reveal={state.reveal} />}

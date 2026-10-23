@@ -1,6 +1,6 @@
 import type { ScreenState } from '../../shared/api/types'
 
-type Level = ScreenState['temperature']
+type Level = ScreenState['rooms'][number]['weather']
 
 const LABELS: Record<Level, string> = {
   calm: 'Calm',
@@ -10,7 +10,7 @@ const LABELS: Record<Level, string> = {
 }
 
 /**
- * The session's temperature as weather, for the big screen. Playful on purpose: it is a gauge
+ * A room's temperature as weather, for the big screen. Playful on purpose: it is a gauge
  * from flagged messages sent anyway, fading over time, not a measurement
  * (app/domain/temperature.py).
  */
@@ -25,6 +25,30 @@ export function WeatherIcon({ level, size = 160 }: { level: Level; size?: number
       </svg>
       <figcaption>{LABELS[level]}</figcaption>
     </figure>
+  )
+}
+
+/**
+ * One tile per room, by label only: the live weather during the round, or with `roughest`
+ * the roughest it got, for the wrap-up.
+ */
+export function RoomWeatherGrid({
+  rooms,
+  roughest = false,
+}: {
+  rooms: ScreenState['rooms']
+  roughest?: boolean
+}) {
+  const size = roughest ? 56 : rooms.length > 4 ? 96 : 128
+  return (
+    <ul className={roughest ? 'room-weather compact' : 'room-weather'}>
+      {rooms.map((r) => (
+        <li key={r.label}>
+          <span className="room-weather-label">Room {r.label}</span>
+          <WeatherIcon level={roughest ? r.roughest : r.weather} size={size} />
+        </li>
+      ))}
+    </ul>
   )
 }
 

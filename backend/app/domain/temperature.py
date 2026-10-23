@@ -9,8 +9,10 @@ windy even with the odd flag. Calm means the session is quiet: few messages, and
 Heating is immediate; cooling is one step at a time, so a stormy session never drops
 straight from storm to calm.
 
-One gauge for the whole session, divided by headcount: it never points at a room or a
-person. Only timestamps and weights are kept, in memory, never text.
+One gauge per room, divided by the room's headcount, shown by room label (never its arm).
+In a room of two to five, a change right after a message can hint at who sent a flagged one
+anyway; that was accepted for the workshop (2026-10-23). Only timestamps and weights are
+kept, in memory, never text.
 """
 
 import math

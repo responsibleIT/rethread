@@ -132,8 +132,8 @@ def _run_full_round(stack, client, staff_headers, settings):
     assert receive(ws, "message_posted")["message"]["client_id"] == "m2"
 
     # Heat for the big screen: m1's revision and m2 went out still flagged; b1's rewrite did not.
-    flags = client.app.state.manager.get(session["id"]).thermometer.flags
-    assert [weight for _, weight in flags] == [1.0, 1.0]
+    rooms = client.app.state.manager.get(session["id"]).rooms.values()
+    assert sorted(w for r in rooms for _, w in r.thermometer.flags) == [1.0, 1.0]
 
     # A third message left open when the round ends: dropped.
     ws.send_text(json.dumps({"type": "send_message", "client_id": "m3", "text": FLAGGED}))

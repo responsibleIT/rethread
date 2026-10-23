@@ -147,6 +147,10 @@ class Room:
     # Who is typing in the composer, and until when. Presence only: never stored.
     typing: dict[str, datetime] = field(default_factory=dict)
     notices: list[Notice] = field(default_factory=list)
+    # The big screen's weather for this room, and the roughest it got this round.
+    thermometer: Thermometer = field(default_factory=Thermometer)
+    temperature: Level = Level.CALM
+    peak_temperature: Level = Level.CALM
 
     def typing_pseudonyms(self, participants: dict[str, "Participant"]) -> list[str]:
         return sorted(participants[pid].pseudonym for pid in self.typing)
@@ -170,10 +174,6 @@ class Session:
     settings: RoundSettings | None = None
     ends_at: datetime | None = None
     assist_on: bool = True
-    # The big screen's gauge, and the hottest it got this round.
-    thermometer: Thermometer = field(default_factory=Thermometer)
-    temperature: Level = Level.CALM
-    peak_temperature: Level = Level.CALM
 
     def remaining_seconds(self) -> int:
         if self.ends_at is None:

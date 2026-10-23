@@ -91,6 +91,47 @@
   margin: 0;
 }
 
+/* ---- One tile per room: live in the round, roughest in the wrap-up ----------------------- */
+
+.room-weather {
+  list-style: none;
+  padding: 0;
+  margin: 2vw auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5vw 3vw;
+}
+
+.room-weather li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.room-weather-label {
+  font-size: 1.6vw;
+  font-weight: 600;
+}
+
+.room-weather.compact {
+  margin: 0;
+  gap: 0.6vw 1.6vw;
+  justify-content: flex-end;
+}
+
+.room-weather.compact .room-weather-label {
+  font-size: 1vw;
+}
+
+.room-weather.compact .weather figcaption {
+  font-size: 1vw;
+}
+
+.room-weather .weather {
+  margin: 0;
+}
+
 /* ---- The weather: one gauge for the whole session ---------------------------------------- */
 
 .weather {

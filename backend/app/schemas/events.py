@@ -245,8 +245,16 @@ class ConsoleState(BaseModel):
 Temperature = Literal["calm", "windy", "rain", "storm"]
 
 
+class RoomWeather(BaseModel):
+    """One room on the big screen: its label and weather, never its arm or who is in it."""
+
+    label: str
+    weather: Temperature
+    roughest: Temperature
+
+
 class ScreenState(BaseModel):
-    """Room screen snapshot: topic, clock, total messages, the session's temperature, and
+    """Room screen snapshot: topic, clock, total messages, each room's weather, and
     the pooled reveal at the end."""
 
     type: Literal["screen_state"] = "screen_state"
@@ -256,9 +264,8 @@ class ScreenState(BaseModel):
     topic: TopicView | None
     remaining_seconds: int
     total_messages: int
-    # One gauge for the whole session, never per room (app/domain/temperature.py).
-    temperature: Temperature
-    peak_temperature: Temperature
+    # One gauge per room, by label (app/domain/temperature.py).
+    rooms: list[RoomWeather]
     reveal: PooledRevealView | None
 
 

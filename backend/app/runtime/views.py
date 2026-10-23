@@ -29,6 +29,7 @@ from app.schemas.events import (
     PooledRevealView,
     RoomCount,
     RoomState,
+    RoomWeather,
     RoundDefaults,
     ScreenState,
     TopicView,
@@ -167,7 +168,11 @@ def screen_state(session: Session, reveal: PooledReveal | None) -> ScreenState:
         topic=topic_view(session.settings.topic if session.settings else None),
         remaining_seconds=session.remaining_seconds(),
         total_messages=session.total_messages,
-        temperature=session.temperature.value,
-        peak_temperature=session.peak_temperature.value,
+        rooms=[
+            RoomWeather(
+                label=r.label, weather=r.temperature.value, roughest=r.peak_temperature.value
+            )
+            for r in sorted(session.rooms.values(), key=lambda r: r.label)
+        ],
         reveal=pooled_view(reveal),
     )
