@@ -31,8 +31,8 @@ COOL_STEP_S = 20.0
 WEIGHTS = {"person": 1.0, "argument": 1.0, "unsupported": 0.5}
 
 # The session is quiet (calm) with fewer recent messages than this in all, or per person, and
-# less heat than EMBERS left. At full pace (8 messages in 6 minutes) each person has about
-# 1.4 recent messages.
+# less heat than EMBERS left. At full pace (20 messages in 8 minutes) each person has about
+# 3 recent messages.
 QUIET_TOTAL = 3.0
 QUIET_PER_PERSON = 0.5
 EMBERS = 0.5

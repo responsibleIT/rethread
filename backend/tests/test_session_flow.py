@@ -103,7 +103,7 @@ def _run_full_round(stack, client, staff_headers, settings):
     wb.send_text(json.dumps({"type": "card_decision", "action": "accept_suggestion"}))
     posted_b = receive(wb, "message_posted")["message"]
     assert posted_b["client_id"] == "b1" and posted_b["text"] == suggestion
-    assert receive(wb, "budget_updated")["budget_left"] == 7
+    assert receive(wb, "budget_updated")["budget_left"] == settings.default_messages_per_person - 1
 
     # Arm A: one fixed line, on the author's phone only, with the span in their own words.
     ws = sockets[plain]

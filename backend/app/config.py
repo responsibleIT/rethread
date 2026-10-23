@@ -59,9 +59,9 @@ class Settings(BaseSettings):
     store_messages: bool = False
 
     # Per-round defaults. The facilitator can still change each one on the start form.
-    default_round_minutes: float = Field(default=12, gt=0, le=60)
+    default_round_minutes: float = Field(default=8, gt=0, le=60)
     default_char_cap: int = Field(default=240, ge=40, le=2000)
-    default_messages_per_person: int = Field(default=8, ge=1, le=100)
+    default_messages_per_person: int = Field(default=20, ge=1, le=100)
 
     # Testing switches. Both break rules on purpose and must stay off in real sessions:
     # DEBUG_CONSOLE shows message text and classifier results in the facilitator console;
