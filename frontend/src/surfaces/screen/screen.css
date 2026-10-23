@@ -7,6 +7,10 @@
   justify-content: center;
   padding: 4vw;
   user-select: none;
+}
+
+/* Hidden only while the mouse rests, so it never sits on the projection. */
+.screen.pointer-idle {
   cursor: none;
 }
 
