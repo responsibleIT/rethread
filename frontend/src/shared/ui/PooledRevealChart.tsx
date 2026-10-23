@@ -17,8 +17,9 @@ const ARM_HINT: Record<string, string> = {
 type Measure = { label: string; value: (t: ConditionTotals) => number; only?: string; total?: boolean }
 
 // Counts, not shares: the total row first, so the bars below show the order of magnitude.
-const SPOKE: Measure[] = [
-  { label: 'Messages sent', value: (t) => t.messages, total: true },
+// Every row in a half counts the same thing: flags on the left, cards on the right.
+const FLAGGED: Measure[] = [
+  { label: 'Flagged in all', value: (t) => t.wanted_to_speak, total: true },
   { label: 'About the person', value: (t) => t.wanted_person },
   { label: 'About how the point was made', value: (t) => t.wanted_argument },
   { label: 'About something missing', value: (t) => t.wanted_unsupported },
@@ -34,7 +35,8 @@ const DID: Measure[] = [
 
 /**
  * The wrap-up on the room screen: two questions, one bar per arm, coloured by arm and
- * labelled with its count. Each half has its own scale, set by its total row. Pooled by arm, never by room. The console keeps the full table.
+ * labelled with its count. Each half has its own scale, set by its total row. Pooled by
+ * arm, never by room. The console keeps the full table.
  */
 export function PooledRevealChart({ reveal }: { reveal: PooledReveal }) {
   const all = Object.keys(reveal.conditions)
@@ -44,22 +46,25 @@ export function PooledRevealChart({ reveal }: { reveal: PooledReveal }) {
   const colour = (arm: string) => `arm-${all.indexOf(arm)}`
   const messages = all.reduce((sum, arm) => sum + totals(arm).messages, 0)
 
-  const measure = (list: Measure[]) =>
-    list
-      .filter((m) => !m.only || arms.includes(m.only))
+  // Within each half, an arm with nothing to count there (no flags, no cards) is left out too.
+  const measure = (list: Measure[]) => {
+    const total = list.find((m) => m.total)!
+    const present = arms.filter((arm) => total.value(totals(arm)) > 0)
+    return list
+      .filter((m) => present.length && (!m.only || present.includes(m.only)))
       .map((m) => ({
         ...m,
-        bars: arms.map((arm) => ({
+        bars: present.map((arm) => ({
           arm,
           value: m.only && m.only !== arm ? null : m.value(totals(arm)),
         })),
       }))
+  }
   const scale = (groups: ReturnType<typeof measure>) =>
     Math.max(1, ...groups.flatMap((g) => g.bars.map((b) => b.value ?? 0)))
 
-  const spoke = measure(SPOKE)
+  const flagged = measure(FLAGGED)
   const did = measure(DID)
-  const anyCards = arms.some((arm) => totals(arm).shown > 0)
 
   if (messages === 0) {
     return (
@@ -81,6 +86,10 @@ export function PooledRevealChart({ reveal }: { reveal: PooledReveal }) {
             <span className={`swatch ${colour(arm)}`} />
             <strong>{ARM_NAME[arm] ?? arm}</strong>
             {ARM_HINT[arm] && <span className="hint"> · {ARM_HINT[arm]}</span>}
+            <span className="hint">
+              {' '}
+              · {totals(arm).messages} {totals(arm).messages === 1 ? 'message' : 'messages'}
+            </span>
           </li>
         ))}
       </ul>
@@ -88,15 +97,17 @@ export function PooledRevealChart({ reveal }: { reveal: PooledReveal }) {
 
       <div className="reveal-sections">
       <section>
-        <h2>How often the tool spoke up</h2>
-        {spoke.map((m) => (
-          <Group key={m.label} {...m} colour={colour} max={scale(spoke)} />
-        ))}
+        <h2>What the tool flagged</h2>
+        {flagged.length ? (
+          flagged.map((m) => <Group key={m.label} {...m} colour={colour} max={scale(flagged)} />)
+        ) : (
+          <p className="reveal-sub">Nothing was flagged this round.</p>
+        )}
       </section>
 
       <section>
         <h2>What people did with a card</h2>
-        {anyCards ? (
+        {did.length ? (
           did.map((m) => <Group key={m.label} {...m} colour={colour} max={scale(did)} />)
         ) : (
           <p className="reveal-sub">No cards were shown this round.</p>
