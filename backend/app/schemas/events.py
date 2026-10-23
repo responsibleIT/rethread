@@ -137,6 +137,10 @@ class RoomState(BaseModel):
     type: Literal["room_state"] = "room_state"
     phase: Literal["lobby", "round", "ended"]
     pseudonym: str
+    room_label: str | None = Field(
+        default=None,
+        description="This participant's room number, as on the big screen. Never its arm.",
+    )
     members: list[str] = Field(description="Pseudonyms in this participant's room, for @mentions.")
     away: list[str] = Field(description="Members gone long enough to count as having left.")
     headcount: int = Field(description="People in the session; shown in the lobby.")

@@ -88,6 +88,8 @@ def _run_full_round(stack, client, staff_headers, settings):
         assert state["phase"] == "round"
         # Two rooms of two: each phone knows its own room's members, for @mentions.
         assert len(state["members"]) == 2 and state["pseudonym"] in state["members"]
+        # Each phone knows its room number, as on the big screen; never its arm.
+        assert state["room_label"] in ("1", "2") and "arm" not in state
         assert state["latency_budget_s"] == settings.latency_budget_s
 
     groups = split_by_condition(client, session["id"], tokens)

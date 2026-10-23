@@ -109,6 +109,23 @@
   background: var(--surface);
 }
 
+/* Which room this phone is in, matching the tiles on the big screen. */
+.room-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.room-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
 .proposition {
   font-weight: 600;
 }

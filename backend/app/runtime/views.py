@@ -108,6 +108,7 @@ def room_state(session: Session, participant: Participant, settings: Settings) -
     return RoomState(
         phase=session.phase.value,
         pseudonym=participant.pseudonym,
+        room_label=room.label if room else None,
         members=room.members(session.participants) if room else [],
         away=room.away(session.participants) if room else [],
         headcount=len(session.participants),

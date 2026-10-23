@@ -59,7 +59,10 @@ export function Room({ token, onRejected }: Props) {
         <div className="proposition">{snapshot.topic?.proposition}</div>
         <div className="room-meta">
           <RoomMembers members={snapshot.members} away={snapshot.away} me={snapshot.pseudonym} onMention={addMention} />
-          <span className="clock">{formatClock(view.remaining)}</span>
+          <span className="room-side">
+            {snapshot.room_label && <span className="room-tag">Room {snapshot.room_label}</span>}
+            <span className="clock">{formatClock(view.remaining)}</span>
+          </span>
         </div>
       </header>
       <Thread messages={view.messages} pending={view.pending} me={snapshot.pseudonym} members={snapshot.members} topic={snapshot.topic ?? null} notices={view.notices} />

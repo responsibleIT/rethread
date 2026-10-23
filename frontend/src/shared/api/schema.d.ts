@@ -904,6 +904,12 @@ export interface components {
             /** Pseudonym */
             pseudonym: string;
             /**
+             * Room Label
+             * @description This participant's room number, as on the big screen. Never its arm.
+             * @default null
+             */
+            room_label: string | null;
+            /**
              * Members
              * @description Pseudonyms in this participant's room, for @mentions.
              */
