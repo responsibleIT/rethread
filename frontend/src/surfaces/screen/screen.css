@@ -104,13 +104,20 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 1.5vw 3vw;
+  gap: 1.5vw 1vw;
 }
 
+/* Every tile the same width, whatever its caption says, so a room changing weather never
+   moves its neighbours. */
 .room-weather li {
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 13vw;
+}
+
+.room-weather .weather figcaption {
+  white-space: nowrap;
 }
 
 .room-weather-label {
@@ -120,8 +127,12 @@
 
 .room-weather.compact {
   margin: 0;
-  gap: 0.6vw 1.6vw;
+  gap: 0.6vw 0.4vw;
   justify-content: flex-end;
+}
+
+.room-weather.compact li {
+  width: 7vw;
 }
 
 .room-weather.compact .room-weather-label {
