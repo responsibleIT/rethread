@@ -117,6 +117,11 @@ cd backend && uv run python -m app.classifier.probe --runs 20
 Read the slowest line, not the median. With a key set, `uv run pytest` also runs a live check
 that the same message gets the same verdict twice.
 
+The test cases in `backend/eval/` and the examples in the prompts contain hostile messages on
+purpose: insults, sweeping claims and fallacies written to check that the classifier catches
+them, next to civil messages it must leave alone. They are invented for testing; none comes
+from a participant.
+
 The classifier also sees the room's last `CONTEXT_MESSAGES` messages (default 5; 0 turns it
 off). To compare settings, replay the fixed cases in `backend/eval/context_cases.json`:
 
@@ -153,3 +158,7 @@ threshold, the one-card rule) is handled by `app/domain/check.py` and applies to
 - Keycloak login. `STAFF_TOKEN` stands in for it behind `app/auth/staff.py`.
 - The facilitator's written observations (the column exists on `sessions`).
 - The session operating token, so a running session does not depend on the identity provider.
+
+## Licence
+
+MIT, see `LICENSE`.

@@ -25,3 +25,10 @@ backups/
 
 # Certificates and challenge files on the server: never commit them.
 certbot/
+
+# Paper drafts live in Overleaf: they hold unpublished results and participant quotes.
+doc/paper/
+
+# Editor and assistant scratch files.
+.vscode/
+Claude outputs/
