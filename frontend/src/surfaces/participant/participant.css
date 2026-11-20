@@ -545,3 +545,10 @@
   width: 9px;
   height: 9px;
 }
+
+/* The partners' logos above the consent text, the first screen a participant sees. */
+.consent-brand {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 4px;
+}

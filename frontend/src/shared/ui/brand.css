@@ -1,0 +1,29 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+}
+
+.brand-hva svg {
+  display: block;
+  width: auto;
+}
+
+/* The AIMD logo has black lettering on a transparent ground: give it a white plate so it
+   stays legible in dark mode. In light mode the plate is invisible. */
+.brand-plate {
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.brand-plate img {
+  display: block;
+  width: auto;
+}

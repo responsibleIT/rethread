@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError, request } from '../../shared/api/http'
 import type { Joined, JoinInfo } from '../../shared/api/types'
+import { Brand } from '../../shared/ui/Brand'
 
 type Props = { code: string; onJoined: (token: string) => void }
 
@@ -36,6 +37,9 @@ export function Consent({ code, onJoined }: Props) {
   // follows the server's storage setting, so the screen never promises more than is true.
   return (
     <main className="consent">
+      <div className="consent-brand">
+        <Brand />
+      </div>
       <h1>Before you join</h1>
       <p>
         A short group discussion on your phone, part of an HvA workshop on whether software can
